@@ -1,7 +1,282 @@
 # Changelog
 
 ## 2026-03-20
+- Criado `LAYOUT_MASTERPLAN.md` como documento mestre de layout e arquitetura do produto, consolidando o plano estrutural discutido e um prompt pronto para outro chat implementar a integração.
+- Reenquadrado o uso de `LAYOUT_MASTERPLAN.md` como baseline prioritária de referência, sem substituição cega do legado já validado.
+- Adicionado ao `Atendimento` um bloco estruturado de dor atual e impacto funcional com `NRS` e `PEG`.
+- Atualizado o texto final do atendimento para incluir `NRS` e `PEG` quando informados.
+- Ajustado o carregamento do histórico para manter compatibilidade com atendimentos salvos antes desses novos campos.
+- Adicionado ao `Atendimento` um bloco estruturado de segurança clínica com `red flags`, `alergias` e `contexto de risco`.
+- Atualizado o texto final do atendimento para incluir um resumo de segurança clínica quando informado.
+- Adicionado ao `Atendimento` um bloco estruturado de síntese do caso com `hipótese principal` e `meta funcional`.
+- Atualizado o texto final do atendimento para incluir uma síntese clínica quando informada.
+- Adicionado ao `Atendimento` um bloco estruturado de contexto da visita com `tipo de visita` e `profissional`.
+- Atualizado o texto final do atendimento para incluir o contexto básico da visita.
+- Adicionado ao `Atendimento` um bloco estruturado de plano com `conduta principal` e `próximos passos`.
+- Atualizado o texto final do atendimento para incluir o plano da visita.
+- Adicionado ao `Atendimento` um bloco estruturado de alta / encerramento com `status final` e `orientações`.
+- Atualizado o texto final do atendimento para incluir a alta / encerramento da visita.
+- Adicionada ao `Atendimento` uma decisão estruturada entre ramo `Conservador` e `Procedimental` dentro do bloco de plano.
+- Atualizado o texto final do atendimento para incluir o ramo definido da visita.
+- Adicionado ao `Atendimento` o primeiro campo condicional do ramo `Procedimental`: `alvo do procedimento`.
+- Atualizado o texto final do atendimento para incluir o alvo do procedimento quando aplicável.
+- Adicionado ao `Atendimento` o segundo campo condicional do ramo `Procedimental`: `lateralidade`.
+- Atualizado o texto final do atendimento para incluir a lateralidade do procedimento quando aplicável.
+- Adicionado ao `Atendimento` o terceiro campo condicional do ramo `Procedimental`: `técnica selecionada`.
+- Atualizado o texto final do atendimento para incluir a técnica selecionada quando aplicável.
+- Adicionado ao `Atendimento` o quarto campo condicional do ramo `Procedimental`: `solução / diluição`.
+- Atualizado o texto final do atendimento para incluir solução / diluição quando aplicável.
+- Adicionado ao `Atendimento` o quinto campo condicional do ramo `Procedimental`: `volume`.
+- Atualizado o texto final do atendimento para incluir o volume quando aplicável.
+- Adicionado ao `Atendimento` o sexto campo condicional do ramo `Procedimental`: `resposta imediata`.
+- Atualizado o texto final do atendimento para incluir a resposta imediata quando aplicável.
+- Adicionado ao `Atendimento` o sétimo campo condicional do ramo `Procedimental`: `intercorrências`.
+- Atualizado o texto final do atendimento para incluir as intercorrências quando aplicável.
+- Adicionada ao `Atendimento` uma confirmação simples de `checklist pré-procedimento`.
+- Atualizado o texto final do atendimento para incluir o status do checklist pré-procedimento quando aplicável.
+- Adicionada ao `Atendimento` uma confirmação simples de `checklist de alta procedimental`.
+- Atualizado o texto final do atendimento para incluir o status do checklist de alta procedimental quando aplicável.
+- Adicionada ao `Atendimento` uma confirmação simples de `documentação mínima procedimental`.
+- Atualizado o texto final do atendimento para incluir o status da documentação mínima procedimental quando aplicável.
+- Adicionada ao `Atendimento` uma confirmação simples de `registro mínimo da visita`.
+- Atualizado o texto final do atendimento para incluir o status do registro mínimo da visita no fechamento clínico.
+- Adicionado ao `Atendimento` um campo estruturado de `classificação temporal da dor`.
+- Atualizado o texto final do atendimento para incluir a classificação temporal da dor quando informada.
+- Adicionado ao `Atendimento` um campo estruturado de `duração da dor`.
+- Atualizado o texto final do atendimento para incluir a duração da dor quando informada.
+- Adicionado ao `Atendimento` um campo estruturado de `localização principal da dor`.
+- Atualizado o texto final do atendimento para incluir a localização principal da dor quando informada.
+- Adicionado ao `Atendimento` o primeiro campo estruturado de `PQRST leve`: `fatores de piora / alívio`.
+- Atualizado o texto final do atendimento para incluir os fatores de piora / alívio dentro da história clínica quando informados.
+- Adicionado ao `Atendimento` o segundo campo estruturado de `PQRST leve`: `caráter da dor`.
+- Atualizado o texto final do atendimento para incluir o caráter da dor dentro da história clínica quando informado.
+- Adicionado ao `Atendimento` o terceiro campo estruturado de `PQRST leve`: `irradiação da dor`.
+- Atualizado o texto final do atendimento para incluir a irradiação da dor dentro da história clínica quando informada.
+- Adicionado ao `Atendimento` o quarto campo estruturado de `PQRST leve`: `padrão temporal da dor`.
+- Atualizado o texto final do atendimento para incluir o padrão temporal da dor dentro da história clínica quando informado.
+- Adicionado ao `Atendimento` o quinto campo estruturado de `PQRST leve`: `início do quadro`.
+- Atualizado o texto final do atendimento para incluir o início do quadro dentro da história clínica quando informado.
+- Adicionado ao `Atendimento` o primeiro campo estruturado de `comparação curta com visita anterior`: `comparação com visita anterior`.
+- Atualizado o texto final do atendimento para incluir a comparação com visita anterior dentro da síntese do caso quando informada.
+- Adicionado ao `Atendimento` o segundo campo estruturado de `comparação curta com visita anterior`: `evolução da dor desde a última visita`.
+- Atualizado o texto final do atendimento para incluir a evolução da dor desde a última visita dentro da síntese do caso quando informada.
+- Adicionado ao `Atendimento` o terceiro campo estruturado de `comparação curta com visita anterior`: `evolução funcional desde a última visita`.
+- Atualizado o texto final do atendimento para incluir a evolução funcional desde a última visita dentro da síntese do caso quando informada.
+- Adicionado ao `Atendimento` o primeiro campo estruturado de `cronologia básica`: `data da última visita`.
+- Atualizado o texto final do atendimento para incluir a data da última visita dentro da síntese do caso quando informada.
+- Adicionado ao `Atendimento` o segundo campo estruturado de `cronologia básica`: `intervalo desde a última visita`.
+- Atualizado o texto final do atendimento para incluir o intervalo desde a última visita dentro da síntese do caso quando informado.
+- Adicionado ao `Atendimento` o terceiro campo estruturado de `cronologia básica`: `sequência no acompanhamento`.
+- Atualizado o texto final do atendimento para incluir a sequência no acompanhamento dentro da síntese do caso quando informada.
+- Adicionado ao `Atendimento` o primeiro campo estruturado de `evolução`: `evolução global do quadro`.
+- Atualizado o texto final do atendimento para incluir a evolução global do quadro dentro da síntese do caso quando informada.
+- Adicionado ao `Atendimento` o segundo campo estruturado de `evolução`: `resposta ao plano anterior`.
+- Atualizado o texto final do atendimento para incluir a resposta ao plano anterior dentro da síntese do caso quando informada.
+- Adicionado ao `Atendimento` o terceiro campo estruturado de `evolução`: `adesão ao plano anterior`.
+- Atualizado o texto final do atendimento para incluir a adesão ao plano anterior dentro da síntese do caso quando informada.
+- Adicionado ao `Atendimento` um campo estruturado de `síndrome ou região-alvo` dentro da `Síntese do caso`.
+- Atualizado o texto final do atendimento para incluir a síndrome ou região-alvo dentro da síntese do caso quando informada.
+- Adicionado ao `Atendimento` um campo estruturado de `caminho clínico inicial` dentro da `Síntese do caso`.
+- Atualizado o texto final do atendimento para incluir o caminho clínico inicial dentro da síntese do caso quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `hora da visita` dentro de `Contexto da visita`.
+- Atualizado o texto final do atendimento para incluir a hora da visita no cabeçalho clínico quando informada.
+- Adicionado ao `Atendimento` um campo estruturado de `resumo de evolução livre` dentro da `Síntese do caso`.
+- Atualizado o texto final do atendimento para incluir o resumo de evolução livre dentro da síntese do caso quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `déficit basal` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o déficit basal dentro da segurança clínica quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `fatores adicionais quando houver procedimento` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir esses fatores adicionais dentro da segurança clínica quando o ramo `Procedimental` está ativo e o campo é informado.
+- Formalizada a validação mínima do projeto em `VALIDATION.md`.
 - Iniciado o projeto do zero com `React + Vite + TypeScript`.
 - Criada a primeira tela funcional de atendimento local.
 - Adicionados modelos editáveis salvos em `localStorage`.
 - Adicionada prévia textual com cópia e impressão.
+- Adicionado histórico local mínimo por paciente com salvamento e carregamento de atendimentos.
+- Adicionadas exportação e importação local em JSON do estado do app.
+- Adicionado cadastro local simples do paciente com carregamento no fluxo de atendimento.
+- Adicionada remoção local simples para pacientes e atendimentos salvos.
+- Adicionada ação simples de novo atendimento preservando dados persistidos do app.
+- Adicionada confirmação simples antes de remover pacientes e atendimentos salvos.
+- Adicionada confirmação simples antes de importar backup JSON.
+- Adicionada confirmação simples antes de restaurar os modelos padrão.
+- Adicionada confirmação simples antes de iniciar novo atendimento.
+- Adicionada confirmação simples antes de sobrescrever paciente salvo com o mesmo nome.
+- Exibida a data do último salvamento no cadastro local de pacientes.
+- Exibida a data do último backup importado/exportado no cabeçalho.
+- Exibida a data do último atendimento salvo no cabeçalho do histórico.
+- Refinado o layout da tela principal para reduzir a aparência bruta sem mudar o fluxo.
+- Exibida a data do último paciente salvo no cabeçalho do cadastro local.
+- Separado visualmente o formulário em blocos simples e verticais de paciente e atendimento.
+- Revertida a separação visual em blocos do formulário por não ter ficado boa.
+- Aplicada uma direção visual mais sóbria e limpa na tela principal, inspirada no `ECOSISTEMA-ANESTSIA`.
+- Empilhadas verticalmente as ações principais da prévia.
+- Criado `AGENTS.md` local com overrides essenciais para destravar ciclos visuais sem perder escopo.
+- Ajustado `VALIDATION.md` para tratar screenshot como evidência desejável, não como bloqueio.
+- Alinhados visualmente os cards de pacientes e histórico com a mesma linguagem mais sóbria.
+- Empilhados verticalmente os itens e ações desses cards auxiliares.
+- Alinhado visualmente o card de modelos com a mesma linguagem mais sóbria.
+- Reduzido o peso visual do card principal de atendimento com cabeçalho e badge mais discretos.
+- Ajustada a densidade vertical do formulário principal para deixá-lo mais limpo.
+- Simplificado visualmente o topo da página para combinar melhor com a nova linguagem mais sóbria.
+- Reduzido o volume visual dos botões do topo, inclusive com empilhamento mais correto no mobile.
+- Ajustada a largura e a hierarquia visual da coluna da prévia para equilibrar melhor a página.
+- Suavizada a área de visualização impressa para ficar mais integrada ao card da prévia.
+- Reduzido o contraste visual da área de texto editável na prévia.
+- Suavizadas as badges e pills da interface para reduzir ruído visual.
+- Ajustada a leitura visual das labels e legends do formulário para uma linguagem mais calma.
+- Reduzido o contraste dos estados ativos dos controles segmentados.
+- Suavizados visualmente os estados vazios e as mensagens de feedback.
+- Reduzido o contraste visual dos botões secundários e `ghost` dos cards auxiliares.
+- Suavizadas visualmente as bordas, fundos e estados de foco dos `inputs` e `textareas`.
+- Suavizadas visualmente as divisórias e linhas internas dos cards auxiliares.
+- Reduzido o contraste visual dos contadores e metadados dos cabeçalhos auxiliares.
+- Reduzido o contraste visual dos kickers dos cabeçalhos auxiliares.
+- Reduzido o contraste visual dos textos explicativos auxiliares abaixo dos cabeçalhos.
+- Suavizado visualmente o peso dos títulos dos itens salvos nos cards auxiliares.
+- Reduzido levemente o contraste visual dos metadados dos itens salvos nos cards auxiliares.
+- Suavizado visualmente o contraste do texto de observação/queixa no rodapé dos itens do histórico.
+- Realinhado o lock visual porque os itens salvos já estavam sem sombra efetiva.
+- Suavizada levemente a borda externa dos itens salvos nos cards auxiliares.
+- Reduzido levemente o contraste visual do fundo dos itens salvos nos cards auxiliares.
+- Reduzido levemente o peso visual do espaçamento entre metadados dos itens salvos nos cards auxiliares.
+- Reduzido levemente o contraste visual do espaçamento entre o título e os metadados dos itens salvos nos cards auxiliares.
+- Reduzido levemente o peso visual do espaçamento entre o bloco de texto e os botões de ação dos itens salvos nos cards auxiliares.
+- Reduzido levemente o peso visual do espaçamento interno entre os botões de ação empilhados dos itens salvos nos cards auxiliares.
+- Reduzido levemente o peso visual do padding vertical dos botões de ação dos itens salvos nos cards auxiliares.
+- Reduzido levemente o peso visual do padding horizontal dos botões de ação dos itens salvos nos cards auxiliares.
+- Reduzido levemente o peso visual do raio de borda dos botões de ação dos itens salvos nos cards auxiliares.
+- Reduzido levemente o peso visual da altura mínima dos botões de ação dos itens salvos nos cards auxiliares.
+- Reduzido levemente o peso visual da tipografia dos botões de ação dos itens salvos nos cards auxiliares.
+- Realinhado o lock do projeto porque os microajustes visuais já não estavam gerando progresso proporcional.
+- Implementado shell principal local com barra lateral e área de conteúdo.
+- Reorganizada a tela atual em seções: `Início`, `Atendimento`, `Pacientes`, `Histórico` e `Editar`.
+- Mantido o fluxo existente dentro de `Atendimento`, com `Pacientes`, `Histórico` e `Editar` reaproveitando blocos já existentes.
+- Adicionada a seção `Início` com resumo rápido e histórico recente.
+- Limitada a ação global de imprimir à seção `Atendimento`.
+- Ajustadas as ações `Usar` e `Carregar` para retornarem automaticamente à seção `Atendimento`.
+- Ajustado o botão global `Imprimir` para levar automaticamente à seção `Atendimento` quando usado fora dela.
+- Ajustado o botão global `Restaurar modelos` para levar automaticamente à seção `Editar` quando usado fora dela.
+- Ajustada a importação de backup JSON para retornar automaticamente à seção `Atendimento` após sucesso.
+- Adicionados feedbacks globais curtos no topo para ações de backup e restauração de modelos.
+- Ajustados os botões globais `Exportar JSON` e `Importar JSON` para levarem automaticamente à seção `Atendimento` quando usados fora dela.
+- Ajustado o cabeçalho da marca `DOR` para voltar à seção `Início` ao clique.
+- Ajustado o card `Novo atendimento` em `Início` para reutilizar a mesma ação de reiniciar atendimento atual e abrir `Atendimento`.
+- Adicionada ação `Continuar atendimento` no card principal de `Início` quando existe rascunho em edição.
+- Adicionada ação `Ver histórico` no card principal de `Início`, apontando para a seção `Histórico`.
+- Adicionada ação `Editar modelos` no card principal de `Início`, apontando para a seção `Editar`.
+- Reorganizada a ordem das ações do card principal de `Início` para priorizar atendimento e histórico.
+- Ajustado o texto de apoio do card principal de `Início` para deixar mais claro quando existe atendimento em edição.
+- Ajustado o título do card principal de `Início` para alternar entre `Novo atendimento` e `Atendimento em edição`.
+- Ajustado o texto do botão principal do card de `Início` para alternar entre `Novo atendimento` e `Reiniciar atendimento`.
+- Ajustado o texto da pill do card principal de `Início` para alternar entre `Rascunho ativo` e `Sem rascunho`.
+- Ajustado o texto do botão `Continuar atendimento` para mencionar o paciente quando o nome já está preenchido.
+- Ajustado o texto do botão `Ver histórico` para mencionar a quantidade de atendimentos salvos quando houver dados.
+- Ajustado o texto do botão `Ver pacientes` para mencionar a quantidade de pacientes salvos quando houver dados.
+- Ajustado o texto do botão `Editar modelos` para deixar mais claro que ele abre a configuração local de textos.
+- Ajustado o texto da ação do histórico recente em `Início` para indicar que ela retoma o atendimento salvo.
+- Ajustado o texto de apoio do card `Histórico recente` em `Início` para deixar mais claro que os itens retomam atendimentos já salvos.
+- Ajustado o texto do estado vazio do card `Histórico recente` em `Início` para reforçar a ideia de retomada.
+- Ajustado o texto da pill do card `Histórico recente` em `Início` para ficar mais natural com zero, um ou vários itens.
+- Ajustado o texto das estatísticas do card principal de `Início` para singular e plural mais naturais.
+- Ajustado o texto da pill do card principal de `Início` para mencionar o paciente quando houver nome no rascunho, com truncamento seguro para nomes longos.
+- Ajustado o texto de apoio do card principal de `Início` para incluir a data do atendimento quando há rascunho em edição.
+- Ajustado o texto do botão principal do card de `Início` para deixar explícito que ele limpa o rascunho antes de reiniciar.
+- Ajustado o botão `Continuar ...` do card principal de `Início` para truncar nomes longos e manter o nome completo em `title`.
+- Ajustado o texto do botão de textos locais no card principal de `Início` para o rótulo mais curto `Editar textos`.
+- Ajustado o texto do botão `Ver pacientes` no card principal de `Início` para usar singular quando existe exatamente um paciente salvo.
+- Ajustado o texto do botão `Ver histórico` no card principal de `Início` para usar singular quando existe exatamente um atendimento salvo.
+- Ajustado o texto do botão `Editar textos` no card principal de `Início` para mencionar a quantidade de modelos configuráveis.
+- Ajustado o texto do botão `Editar textos` no card principal de `Início` para singular e plural mais naturais conforme a quantidade de modelos.
+- Adicionado `title` ao botão `Editar textos` no card principal de `Início` para explicar que ele abre os modelos locais configuráveis.
+- Adicionado `title` ao botão `Ver histórico` no card principal de `Início` para explicar que ele abre os atendimentos salvos.
+- Adicionado `title` ao botão `Ver pacientes` no card principal de `Início` para explicar que ele abre o cadastro local de pacientes.
+- Adicionado `title` ao botão `Continuar ...` no card principal de `Início` para explicar que ele retoma o rascunho atual.
+- Adicionado `title` ao botão principal do card de `Início` para explicar quando ele descarta o rascunho atual e reinicia o atendimento.
+- Adicionado `title` à ação `Retomar atendimento` do card `Histórico recente` em `Início` para explicar que ela retoma aquele atendimento salvo.
+- Adicionado ao `Atendimento` um campo estruturado de `anticoagulante` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `anticoagulante` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `infecção` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `infecção` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `gestação` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `gestação` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `comorbidade relevante` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir a `comorbidade relevante` quando informada.
+- Adicionado ao `Atendimento` um campo estruturado de `instabilidade clínica` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `instabilidade clínica` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `déficit neurológico novo` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `déficit neurológico novo` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `perda ponderal inexplicada` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `perda ponderal inexplicada` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `disfunção esfincteriana` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `disfunção esfincteriana` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `história oncológica ativa` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `história oncológica ativa` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `imunossupressão relevante` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `imunossupressão relevante` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `febre atual` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `febre atual` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `calafrios atuais` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `calafrios atuais` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `infecção local no sítio` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `infecção local no sítio` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `secreção local` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `secreção local` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `hiperemia local` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `hiperemia local` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `edema local` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `edema local` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `calor local` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `calor local` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `dor local à palpação` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `dor local à palpação` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `limitação funcional por dor local` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `limitação funcional por dor local` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `exposição recente a procedimento no local` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `exposição recente a procedimento no local` quando informado.
+- Adicionado ao `Atendimento` um campo estruturado de `trauma local recente` dentro de `Segurança clínica`.
+- Atualizado o texto final do atendimento para incluir o status de `trauma local recente` quando informado.
+- Reorganizada a identidade visual do módulo `Atendimento` para uma árvore clínica em etapas com mapa visual no topo.
+- Reagrupados os campos existentes do formulário em `Contexto`, `Dor`, `Segurança`, `Síntese`, `Plano`, `Ramo procedimental`, `Alta / encerramento` e `Linha do tempo básica`.
+- Reestruturado o bloco de `Segurança clínica` em grupos visuais menores para reduzir densidade e melhorar leitura.
+- Reorganizado o texto final do atendimento para separar `Plano`, `Ramo procedimental` e `Linha do tempo básica` de forma coerente com o novo layout.
+- Reorganizado o `shell` para separar `Núcleo clínico` e `Apoio local`, destacando `Home` e `Atendimento` como eixo principal do produto.
+- Atualizados rótulos e descrições da navegação para aproximar o app da arquitetura-alvo sem remover as áreas legadas que ainda sustentam o fluxo atual.
+- Reorganizada a `Home` para funcionar como entrada operacional do `Núcleo clínico`, priorizando iniciar ou retomar o caso ativo.
+- Adicionada uma camada explícita de `Apoio local` dentro da `Home` para `Histórico`, `Pacientes` e `Textos`, reduzindo competição visual com o fluxo principal.
+- Refinado o `hero` do shell com uma leitura curta da árvore do produto por seção, como `Home entra` e `Atendimento conduz`.
+- Ajustados os badges do hero para diferenciar visualmente `Núcleo clínico` e `Apoio local`.
+- Refinado o equilíbrio visual do shell para reduzir ruído da `sidebar` e destacar mais o conteúdo principal nas seções do núcleo clínico.
+- Ajustada a hierarquia visual entre hero, sidebar e conteúdo para reforçar a leitura central do produto.
+- Refinado o topo do `Atendimento` com uma rota curta do caso (`Entrada`, `Condução`, `Saída`) para reforçar a árvore de eventos do núcleo clínico.
+- Rebaixado visualmente o peso da prévia para deixá-la mais claramente como saída do fluxo e não como centro da tela.
+- Refinado o acabamento visual interno das etapas de `Atendimento`, com contraste próprio por bloco sem mudar a árvore clínica.
+- Diferenciadas visualmente as etapas `Contexto`, `Dor`, `Segurança`, `Síntese`, `Plano`, `Procedimento`, `Encerramento` e `Linha do tempo` para reduzir fadiga de leitura.
+- Consolidada a linguagem visual compartilhada entre `Entrada`, `Condução` e `Saída` no núcleo clínico.
+- A `Home` passou a mostrar explicitamente a rota de entrada do caso, o `Atendimento` ganhou estados visuais de rota e a `Prévia` passou a indicar que é a saída do fluxo.
+- Refinadas as proporções, padding e gaps entre `Home`, `Atendimento` e `Prévia` para consolidar o ritmo visual do núcleo clínico.
+- Ajustado o respiro entre rota, mapa de etapas e blocos principais para reduzir sensação de densidade irregular.
+- Ajustada a hierarquia visual das ações do card principal da `Home` para que `Continuar atendimento` seja a ação principal quando há rascunho ativo.
+- Rebaixado o peso visual da ação `Limpar rascunho e reiniciar`, que passou a funcionar como ação cautelosa no mesmo card.
+- Adicionada uma nota curta no card principal da `Home` para desencorajar reinício acidental do caso em edição.
+- Refinada a hierarquia da `Prévia` para destacar `Salvar no histórico`, deixar `Atualizar texto` em segundo plano, `Copiar` como apoio e `Novo atendimento` como ação cautelosa.
+- Reorganizada a barra superior global para separar `Apoio local` e `Saída` sem mudar o comportamento dos botões.
+- Agrupados `Exportar JSON`, `Importar JSON` e `Restaurar modelos` em um cluster visual discreto de ferramentas locais.
+- Isolado `Imprimir` como ação de saída rápida do caso, reforçando a árvore principal do produto.
+- Ajustado o comportamento responsivo desse agrupamento para manter a leitura clara também no mobile.
+- Reorganizadas as páginas de `Histórico`, `Pacientes` e `Textos` com um painel superior de contexto de `Apoio local`.
+- Reforçada visualmente a ideia de que essas áreas sustentam o caso ativo, mas não conduzem o fluxo clínico principal.
+- Suavizado o tratamento dos cards dessas seções para que pareçam mais utilitários e menos centrais no produto.
+- Refinada a hierarquia interna de ações em `Pacientes` e `Histórico`, destacando `Salvar`, `Usar` e `Carregar` como ações principais locais.
+- Rebaixadas visualmente as ações destrutivas de remoção nessas áreas para reduzir competição com a ação útil principal.
+- Adicionadas notas curtas de uso em `Pacientes`, `Histórico` e `Textos` para deixar explícita a função utilitária de cada seção.
+- Reforçado o caráter de utilidade dos campos de `Textos`, deixando mais claro que eles sustentam a saída e não a condução do caso.
+- Criada uma variante visual específica para o card `Histórico recente` da `Home`, sem alterar a seção completa de `Histórico`.
+- Reduzidos padding, contraste e ruído dos itens resumidos para que o card apoie a entrada do caso sem disputar protagonismo com o núcleo clínico.
+- Suavizados o botão de retomada e o estado vazio do resumo para manter leitura rápida e subordinada ao card principal da `Home`.
+- Refinado o bloco de `Apoio local` da `Home` para que continue acessível, mas com aparência mais compacta e mais claramente secundária.
+- Adicionada uma nota curta no bloco de apoio para orientar o uso como legado útil do caso atual.
+- Reduzidos padding, contraste e peso tipográfico dos atalhos de apoio da `Home` para reforçar a dominância visual do card principal do núcleo clínico.
+- Ajustada a grade da `Home` para dar mais largura e dominância à coluna do núcleo clínico.
+- Rebaixado levemente o peso visual do card lateral de `Histórico recente` com uma variante de escala mais contida.
+- Adicionado um elo visual entre o `hero` da `Home` e o início do fluxo principal para reduzir a sensação de separação entre topo e conteúdo.
+- Reforçada a leitura de entrada do caso já no topo da página, sem alterar comportamento nem navegação.

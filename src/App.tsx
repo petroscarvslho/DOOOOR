@@ -1,401 +1,248 @@
-import { useEffect, useState } from 'react';
-
-type ExamMode = 'normal' | 'alterado';
-
-type AttendanceForm = {
-  patientName: string;
-  appointmentDate: string;
-  chiefComplaint: string;
-  currentHistory: string;
-  examMode: ExamMode;
-  examDetails: string;
-  conduct: string;
-  notes: string;
-};
-
-type Templates = {
-  normalExam: string;
-  alteredExam: string;
-  defaultConduct: string;
-  stamp: string;
-};
-
-const STORAGE_KEY = 'dor.local.attendance.v1';
-
-const defaultForm: AttendanceForm = {
-  patientName: '',
-  appointmentDate: new Date().toISOString().slice(0, 10),
-  chiefComplaint: '',
-  currentHistory: '',
-  examMode: 'normal',
-  examDetails: '',
-  conduct: '',
-  notes: '',
-};
-
-const defaultTemplates: Templates = {
-  normalExam:
-    'Paciente em bom estado geral, lúcido, orientado, afebril, sem sinais de alarme ao exame físico direcionado.',
-  alteredExam:
-    'Paciente com alterações ao exame físico direcionado compatíveis com a queixa atual, exigindo correlação clínica.',
-  defaultConduct:
-    'Orientações gerais, ajuste terapêutico conforme avaliação clínica e reavaliação conforme evolução.',
-  stamp:
-    '__________________________________\nDr(a). Nome do Profissional\nCRM/UF 00000\nEspecialidade',
-};
-
-function readStorage() {
-  if (typeof window === 'undefined') {
-    return null;
-  }
-
-  const raw = window.localStorage.getItem(STORAGE_KEY);
-  if (!raw) {
-    return null;
-  }
-
-  try {
-    return JSON.parse(raw) as {
-      form?: Partial<AttendanceForm>;
-      templates?: Partial<Templates>;
-      finalText?: string;
-    };
-  } catch {
-    return null;
-  }
-}
-
-function normalizeSentence(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return '';
-  }
-
-  const lastChar = trimmed.at(-1);
-  return lastChar === '.' || lastChar === ':' ? trimmed : `${trimmed}.`;
-}
-
-function formatDate(value: string) {
-  if (!value) {
-    return 'Data não informada';
-  }
-
-  const [year, month, day] = value.split('-');
-  if (!year || !month || !day) {
-    return value;
-  }
-
-  return `${day}/${month}/${year}`;
-}
-
-function buildAttendanceText(form: AttendanceForm, templates: Templates) {
-  const examBase = form.examMode === 'normal' ? templates.normalExam : templates.alteredExam;
-  const conductText = form.conduct.trim() || templates.defaultConduct;
-
-  const sections = [
-    'ATENDIMENTO CLINICO',
-    '',
-    `Paciente: ${form.patientName.trim() || 'Não informado'}`,
-    `Data: ${formatDate(form.appointmentDate)}`,
-    '',
-    `Queixa principal: ${normalizeSentence(form.chiefComplaint) || 'Não informada.'}`,
-    `História clínica: ${normalizeSentence(form.currentHistory) || 'Sem descrição complementar.'}`,
-    `Exame físico: ${normalizeSentence(`${examBase} ${form.examDetails}`) || 'Sem descrição.'}`,
-    `Conduta: ${normalizeSentence(conductText) || 'Sem conduta registrada.'}`,
-  ];
-
-  if (form.notes.trim()) {
-    sections.push(`Observações: ${normalizeSentence(form.notes)}`);
-  }
-
-  sections.push('', templates.stamp.trim());
-
-  return sections.join('\n');
-}
+import { type SectionKey, shellSections } from './types';
+import { useAppState } from './hooks/useAppState';
+import { Topbar } from './components/Topbar';
+import { Hero } from './components/Hero';
+import { Sidebar } from './components/Sidebar';
+import { HomeSection } from './components/HomeSection';
+import { AttendanceSection } from './components/AttendanceSection';
+import { PatientsCard } from './components/PatientsCard';
+import { HistoryCard } from './components/HistoryCard';
+import { TemplatesCard } from './components/TemplatesCard';
+import { SupportFrame } from './components/SupportFrame';
+import { ProtocolosSection } from './components/ProtocolosSection';
+import { BloqueiosSection } from './components/BloqueiosSection';
+import { DosesSection } from './components/DosesSection';
+import { ReferenciaSection } from './components/ReferenciaSection';
+import { protocolosData } from './data/protocolos';
+import { bloqueiosData } from './data/bloqueios';
+import { dosesData } from './data/doses';
+import { referenciaData } from './data/referencia';
+import { normalizeScaleValue } from './utils/formatters';
 
 function App() {
-  const storedState = readStorage();
-  const initialForm = { ...defaultForm, ...(storedState?.form ?? {}) };
-  const initialTemplates = { ...defaultTemplates, ...(storedState?.templates ?? {}) };
-  const initialGeneratedText = buildAttendanceText(initialForm, initialTemplates);
+  const state = useAppState();
 
-  const [form, setForm] = useState<AttendanceForm>(initialForm);
-  const [templates, setTemplates] = useState<Templates>(initialTemplates);
-  const [finalText, setFinalText] = useState<string>(storedState?.finalText ?? initialGeneratedText);
-  const [copyFeedback, setCopyFeedback] = useState<string>('');
-
-  const generatedText = buildAttendanceText(form, templates);
-
-  useEffect(() => {
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        form,
-        templates,
-        finalText,
-      }),
-    );
-  }, [form, templates, finalText]);
-
-  useEffect(() => {
-    if (!copyFeedback) {
-      return;
+  const sectionMeta: Record<
+    SectionKey,
+    {
+      eyebrow: string;
+      title: string;
+      copy: string;
+      badges: string[];
+      roleLabel: string;
+      roleCopy: string;
+      tone: 'core' | 'support';
     }
+  > = {
+    inicio: {
+      eyebrow: 'Entrada operacional',
+      title: 'Home',
+      copy: 'Retome rapidamente o caso ativo, abra um novo atendimento e use o app a partir do núcleo clínico.',
+      badges: ['Núcleo clínico', 'Fluxo rápido', `${state.history.length} atendimento(s)`],
+      roleLabel: 'Home entra',
+      roleCopy: 'Abre o caso ativo, aponta o núcleo clínico e mantém o apoio local em segundo plano.',
+      tone: 'core',
+    },
+    atendimento: {
+      eyebrow: 'Caso ativo',
+      title: 'Atendimento',
+      copy: 'Conduza o caso ativo, registre o mínimo clínico e feche o atendimento no mesmo fluxo.',
+      badges: ['Núcleo clínico', 'Registro mínimo', 'Impressão'],
+      roleLabel: 'Atendimento conduz',
+      roleCopy: 'É aqui que o caso acontece: segurança, síntese, plano, procedimento e fechamento.',
+      tone: 'core',
+    },
+    pacientes: {
+      eyebrow: 'Apoio local',
+      title: 'Pacientes',
+      copy: 'Mantenha o cadastro local de apoio enquanto a arquitetura principal continua centrada em Home e Atendimento.',
+      badges: ['Apoio local', 'Legado útil', `${state.patients.length} salvo(s)`],
+      roleLabel: 'Pacientes apoiam',
+      roleCopy: 'Sustenta preenchimento e reaproveitamento rápido de dados, sem virar eixo principal.',
+      tone: 'support',
+    },
+    historico: {
+      eyebrow: 'Apoio local',
+      title: 'Histórico',
+      copy: 'Retome atendimentos salvos sem tirar o foco do núcleo clínico do produto.',
+      badges: ['Apoio local', 'Legado útil', `${state.history.length} salvo(s)`],
+      roleLabel: 'Histórico retoma',
+      roleCopy: 'Traz casos salvos de volta para o núcleo clínico sem competir com a condução do atendimento.',
+      tone: 'support',
+    },
+    protocolos: {
+      eyebrow: 'Decisão clínica',
+      title: 'Protocolos',
+      copy: 'Organize o raciocínio clínico por cenário e padronize a conduta antes de tratar.',
+      badges: ['Núcleo clínico', 'Diretrizes', `${protocolosData.length} protocolos`],
+      roleLabel: 'Protocolos padronizam',
+      roleCopy: 'Ajudam a decidir a conduta antes de executar, sem substituir o julgamento clínico.',
+      tone: 'core',
+    },
+    bloqueios: {
+      eyebrow: 'Execução técnica',
+      title: 'Bloqueios',
+      copy: 'Consulte alvo, técnica, material e dose por região antes de executar.',
+      badges: ['Núcleo clínico', 'Por região', `${bloqueiosData.length} procedimentos`],
+      roleLabel: 'Bloqueios executam',
+      roleCopy: 'Guiam a execução técnica por região, sem substituir a decisão clínica.',
+      tone: 'core',
+    },
+    doses: {
+      eyebrow: 'Apoio numérico',
+      title: 'Doses',
+      copy: 'Confira diluição, concentração, volume e cautelas antes de preparar.',
+      badges: ['Núcleo clínico', 'Farmacologia', `${dosesData.length} medicamentos`],
+      roleLabel: 'Doses conferem',
+      roleCopy: 'Apoio numérico e de segurança para preparar medicações sem erro.',
+      tone: 'core',
+    },
+    referencia: {
+      eyebrow: 'Consulta sob pressão',
+      title: 'Ref. rápida',
+      copy: 'LAST, emergência, checklist de alta e red flags — tudo num lugar só.',
+      badges: ['Núcleo clínico', 'Segurança', `${referenciaData.length} referências`],
+      roleLabel: 'Referência apoia',
+      roleCopy: 'Consulta rápida sob pressão, sem competir com Protocolos.',
+      tone: 'core',
+    },
+    editar: {
+      eyebrow: 'Apoio local',
+      title: 'Textos',
+      copy: 'Ajuste os modelos locais que ainda sustentam o fluxo atual, sem transformar isso em módulo principal.',
+      badges: ['Apoio local', 'Legado útil', 'Modelos locais'],
+      roleLabel: 'Textos sustentam',
+      roleCopy: 'Mantém os modelos locais que ainda apoiam o texto final e a impressão do fluxo atual.',
+      tone: 'support',
+    },
+  };
 
-    const timeout = window.setTimeout(() => setCopyFeedback(''), 2000);
-    return () => window.clearTimeout(timeout);
-  }, [copyFeedback]);
+  const activeSectionMeta = sectionMeta[state.activeSection];
 
-  function updateForm<K extends keyof AttendanceForm>(field: K, value: AttendanceForm[K]) {
-    setForm((current) => ({
-      ...current,
-      [field]: value,
-    }));
-  }
-
-  function updateTemplate<K extends keyof Templates>(field: K, value: Templates[K]) {
-    setTemplates((current) => ({
-      ...current,
-      [field]: value,
-    }));
-  }
-
-  async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(finalText);
-      setCopyFeedback('Texto copiado');
-    } catch {
-      setCopyFeedback('Não foi possível copiar');
+  function renderSectionContent() {
+    switch (state.activeSection) {
+      case 'inicio':
+        return (
+          <HomeSection
+            draftInProgress={state.draftInProgress}
+            currentPatientName={state.currentPatientName}
+            currentAppointmentDateLabel={state.currentAppointmentDateLabel}
+            homeDraftPillLabel={state.homeDraftPillLabel}
+            homeContinueLabel={state.homeContinueLabel}
+            history={state.history}
+            patients={state.patients}
+            recentHistory={state.recentHistory}
+            onSetActiveSection={(section: SectionKey) => state.setActiveSection(section)}
+            onStartNewAttendance={state.handleStartNewAttendance}
+            onLoadHistory={state.handleLoadHistory}
+            onOpenRecentAttendance={state.handleOpenRecentAttendance}
+          />
+        );
+      case 'atendimento':
+        return (
+          <AttendanceSection
+            form={state.form}
+            finalText={state.finalText}
+            copyFeedback={state.copyFeedback}
+            statusMessage={state.statusMessage}
+            onUpdateForm={state.updateForm}
+            onUpdateScaleField={(field, value) => state.updateForm(field, normalizeScaleValue(value))}
+            onSaveHistory={state.handleSaveHistory}
+            onRefreshPreview={state.handleRefreshPreview}
+            onCopy={state.handleCopy}
+            onStartNewAttendance={state.handleStartNewAttendance}
+            onSetFinalText={state.setFinalText}
+          />
+        );
+      case 'protocolos':
+        return <ProtocolosSection />;
+      case 'bloqueios':
+        return <BloqueiosSection />;
+      case 'doses':
+        return <DosesSection />;
+      case 'referencia':
+        return <ReferenciaSection />;
+      case 'pacientes':
+        return (
+          <SupportFrame
+            title="Cadastro de apoio ao caso"
+            copy="Use o cadastro local para preencher o atendimento com mais rapidez, sem transformar esta área em eixo principal do produto."
+            signal="Apoia o caso ativo"
+            content={
+              <PatientsCard
+                form={state.form}
+                patients={state.patients}
+                patientKey={state.patientKey}
+                patientStamp={state.patientStamp}
+                patientFeedback={state.patientFeedback}
+                patientItems={state.patientItems}
+                onSavePatient={state.handleSavePatient}
+                onLoadPatient={state.handleLoadPatient}
+                onDeletePatient={state.handleDeletePatient}
+              />
+            }
+          />
+        );
+      case 'historico':
+        return (
+          <SupportFrame
+            title="Retomada local de atendimentos"
+            copy="Use o histórico salvo para retomar registros e devolver o caso ao núcleo clínico quando precisar continuar a condução."
+            signal="Retoma e devolve"
+            content={
+              <HistoryCard
+                entries={state.historyItems}
+                history={state.history}
+                patientKey={state.patientKey}
+                historyStamp={state.historyStamp}
+                summaryMode={false}
+                onLoadHistory={state.handleLoadHistory}
+                onDeleteHistory={state.handleDeleteHistory}
+                onOpenRecentAttendance={state.handleOpenRecentAttendance}
+              />
+            }
+          />
+        );
+      case 'editar':
+        return (
+          <SupportFrame
+            title="Textos locais de sustentação"
+            copy="Os modelos locais ajudam a fechar o texto final e a impressão, mas continuam sendo apoio e não condução do atendimento."
+            signal="Sustenta a saída"
+            content={<TemplatesCard templates={state.templates} onUpdateTemplate={state.updateTemplate} />}
+          />
+        );
+      default:
+        return null;
     }
-  }
-
-  function handleResetTemplates() {
-    setTemplates(defaultTemplates);
-  }
-
-  function handleRefreshPreview() {
-    setFinalText(generatedText);
   }
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="brand-block">
-          <span className="brand-kicker">Uso próprio</span>
-          <strong>DOR</strong>
-          <span className="brand-divider">/</span>
-          <span className="brand-context">Atendimento local</span>
-        </div>
-        <div className="topbar-actions">
-          <button className="secondary-button" type="button" onClick={handleResetTemplates}>
-            Restaurar modelos
-          </button>
-          <button className="primary-button" type="button" onClick={() => window.print()}>
-            Imprimir
-          </button>
-        </div>
-      </header>
+      <Topbar
+        activeSectionTitle={activeSectionMeta.title}
+        backupStamp={state.backupStamp}
+        globalTopFeedback={state.globalTopFeedback}
+        importInputRef={state.importInputRef}
+        onSetActiveSection={state.setActiveSection}
+        onExportState={state.handleExportState}
+        onImportClick={state.handleImportClick}
+        onResetTemplates={state.handleResetTemplates}
+        onGlobalPrint={state.handleGlobalPrint}
+        onImportState={state.handleImportState}
+      />
 
-      <main className="page">
-        <section className="hero">
-          <div>
-            <p className="eyebrow">Primeiro ciclo</p>
-            <h1>Novo atendimento</h1>
-            <div className="hero-underline" />
+      <main className="page shell-page">
+        <section className={`shell-layout shell-layout-${activeSectionMeta.tone}`}>
+          <Sidebar
+            tone={activeSectionMeta.tone}
+            activeSection={state.activeSection}
+            onSetActiveSection={state.setActiveSection}
+          />
+
+          <div className={`shell-content shell-content-${activeSectionMeta.tone}`}>
+            {renderSectionContent()}
           </div>
-          <p className="hero-copy">
-            Fluxo único para preencher dados básicos, ajustar modelos do seu jeito e gerar um texto
-            pronto para impressão.
-          </p>
-        </section>
-
-        <section className="workspace-grid">
-          <div className="workspace-column">
-            <article className="card">
-              <div className="card-header">
-                <div>
-                  <p className="card-kicker">Atendimento</p>
-                  <h2>Dados básicos</h2>
-                </div>
-                <span className="pill">{form.examMode === 'normal' ? 'Exame normal' : 'Exame alterado'}</span>
-              </div>
-
-              <div className="form-grid">
-                <label className="field field-span-2">
-                  <span>Paciente</span>
-                  <input
-                    type="text"
-                    placeholder="Nome do paciente"
-                    value={form.patientName}
-                    onChange={(event) => updateForm('patientName', event.target.value)}
-                  />
-                </label>
-
-                <label className="field">
-                  <span>Data</span>
-                  <input
-                    type="date"
-                    value={form.appointmentDate}
-                    onChange={(event) => updateForm('appointmentDate', event.target.value)}
-                  />
-                </label>
-
-                <fieldset className="field segmented-field">
-                  <legend>Exame físico</legend>
-                  <div className="segmented-control">
-                    <button
-                      className={form.examMode === 'normal' ? 'segment active' : 'segment'}
-                      type="button"
-                      onClick={() => updateForm('examMode', 'normal')}
-                    >
-                      Normal
-                    </button>
-                    <button
-                      className={form.examMode === 'alterado' ? 'segment active' : 'segment'}
-                      type="button"
-                      onClick={() => updateForm('examMode', 'alterado')}
-                    >
-                      Alterado
-                    </button>
-                  </div>
-                </fieldset>
-
-                <label className="field field-span-2">
-                  <span>Queixa principal</span>
-                  <input
-                    type="text"
-                    placeholder="Ex: lombalgia com irradiação para membro inferior"
-                    value={form.chiefComplaint}
-                    onChange={(event) => updateForm('chiefComplaint', event.target.value)}
-                  />
-                </label>
-
-                <label className="field field-span-2">
-                  <span>História clínica</span>
-                  <textarea
-                    rows={4}
-                    placeholder="Resumo objetivo do quadro atual"
-                    value={form.currentHistory}
-                    onChange={(event) => updateForm('currentHistory', event.target.value)}
-                  />
-                </label>
-
-                <label className="field field-span-2">
-                  <span>Detalhes adicionais do exame</span>
-                  <textarea
-                    rows={3}
-                    placeholder="Achados específicos que devem complementar o modelo"
-                    value={form.examDetails}
-                    onChange={(event) => updateForm('examDetails', event.target.value)}
-                  />
-                </label>
-
-                <label className="field field-span-2">
-                  <span>Conduta desta consulta</span>
-                  <textarea
-                    rows={3}
-                    placeholder="Se deixar vazio, o app usa a conduta padrão dos modelos"
-                    value={form.conduct}
-                    onChange={(event) => updateForm('conduct', event.target.value)}
-                  />
-                </label>
-
-                <label className="field field-span-2">
-                  <span>Observações</span>
-                  <textarea
-                    rows={3}
-                    placeholder="Orientações adicionais, retorno, observações livres"
-                    value={form.notes}
-                    onChange={(event) => updateForm('notes', event.target.value)}
-                  />
-                </label>
-              </div>
-            </article>
-
-            <article className="card">
-              <div className="card-header">
-                <div>
-                  <p className="card-kicker">Modelos</p>
-                  <h2>Textos editáveis</h2>
-                </div>
-                <span className="pill subtle">Salvos localmente</span>
-              </div>
-
-              <div className="stacked-fields">
-                <label className="field">
-                  <span>Exame físico normal</span>
-                  <textarea
-                    rows={4}
-                    value={templates.normalExam}
-                    onChange={(event) => updateTemplate('normalExam', event.target.value)}
-                  />
-                </label>
-
-                <label className="field">
-                  <span>Exame físico alterado</span>
-                  <textarea
-                    rows={4}
-                    value={templates.alteredExam}
-                    onChange={(event) => updateTemplate('alteredExam', event.target.value)}
-                  />
-                </label>
-
-                <label className="field">
-                  <span>Conduta padrão</span>
-                  <textarea
-                    rows={4}
-                    value={templates.defaultConduct}
-                    onChange={(event) => updateTemplate('defaultConduct', event.target.value)}
-                  />
-                </label>
-
-                <label className="field">
-                  <span>Carimbo</span>
-                  <textarea
-                    rows={5}
-                    value={templates.stamp}
-                    onChange={(event) => updateTemplate('stamp', event.target.value)}
-                  />
-                </label>
-              </div>
-            </article>
-          </div>
-
-          <aside className="workspace-column">
-            <article className="card preview-card">
-              <div className="card-header">
-                <div>
-                  <p className="card-kicker">Prévia</p>
-                  <h2>Texto final</h2>
-                </div>
-                <span className="pill subtle">Pronto para impressão</span>
-              </div>
-
-              <div className="preview-actions">
-                <button className="secondary-button" type="button" onClick={handleRefreshPreview}>
-                  Atualizar texto
-                </button>
-                <button className="secondary-button" type="button" onClick={handleCopy}>
-                  {copyFeedback || 'Copiar'}
-                </button>
-              </div>
-
-              <label className="field">
-                <span>Texto editável</span>
-                <textarea
-                  className="final-textarea"
-                  rows={18}
-                  value={finalText}
-                  onChange={(event) => setFinalText(event.target.value)}
-                />
-              </label>
-
-              <div className="print-preview">
-                <p className="preview-label">Visualização</p>
-                <pre>{finalText}</pre>
-              </div>
-            </article>
-          </aside>
         </section>
       </main>
     </div>
