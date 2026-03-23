@@ -29,9 +29,7 @@ export function PatientsCard({
         <div>
           <p className="card-kicker">Pacientes</p>
           <h2>Cadastro local</h2>
-          <p className="card-meta">
-            {patientStamp || 'Pacientes salvos localmente para reutilizar no atendimento.'}
-          </p>
+          <p className="card-meta">{patientStamp || 'Salvos localmente.'}</p>
         </div>
         <span className="pill subtle">{patientItems.length} salvo(s)</span>
       </div>
@@ -45,16 +43,9 @@ export function PatientsCard({
         >
           Salvar paciente
         </button>
-        <p className="support-toolbar-note">Ação principal desta área: guardar ou reaproveitar dados rápidos para o caso ativo.</p>
       </div>
 
       {patientFeedback ? <p className="status-note">{patientFeedback}</p> : null}
-
-      <p className="history-copy support-copy">
-        {patientKey
-          ? 'A lista abaixo usa o nome atual do formulário como filtro.'
-          : 'Digite o nome do paciente para filtrar ou escolha um dos últimos salvos.'}
-      </p>
 
       {patientItems.length ? (
         <div className="history-list">
@@ -64,10 +55,9 @@ export function PatientsCard({
                 <div className="support-item-body">
                   <strong>{entry.name}</strong>
                   <p className="support-item-meta">
-                    {entry.birthDate ? `Nascimento: ${formatDate(entry.birthDate)}` : 'Nascimento não informado'}
+                    {entry.birthDate ? formatDate(entry.birthDate) : '—'}
                   </p>
-                  <p className="support-item-meta">{entry.contact || 'Contato não informado'}</p>
-                  <p className="support-item-meta">Último salvamento: {formatDateTime(entry.savedAt)}</p>
+                  {entry.contact && <p className="support-item-meta patient-contact">{entry.contact}</p>}
                 </div>
                 <div className="item-actions support-item-actions">
                   <button
@@ -91,11 +81,7 @@ export function PatientsCard({
         </div>
       ) : (
         <div className="empty-state">
-          <p>
-            {patientKey
-              ? 'Nenhum paciente salvo ainda com este nome.'
-              : 'Nenhum paciente salvo no cadastro local.'}
-          </p>
+          <p>Nenhum paciente salvo</p>
         </div>
       )}
     </article>

@@ -32,7 +32,7 @@ export function Topbar({
     <header className="topbar">
       <div className="brand-area">
         <button className="brand-block brand-button" type="button" onClick={() => onSetActiveSection('inicio')}>
-          <strong>DOR</strong>
+          <strong className="brand-prominent">DOR</strong>
           <span className="brand-divider">/</span>
           <span className="brand-context">{activeSectionTitle}</span>
         </button>

@@ -12,49 +12,48 @@ export function TemplatesCard({ templates, onUpdateTemplate }: TemplatesCardProp
         <div>
           <p className="card-kicker">Modelos</p>
           <h2>Textos editáveis</h2>
-          <p className="card-meta">Ajuste exame, conduta e carimbo sem mexer em código.</p>
+          <p className="card-meta">Exame, conduta e carimbo.</p>
         </div>
         <span className="pill subtle">Salvos localmente</span>
       </div>
 
-      <p className="history-copy support-copy">
-        Textos base usados no atendimento atual e na impressão final.
-      </p>
-
-      <p className="support-surface-note">Edite apenas o que sustenta a saída do caso. Estes textos apoiam o fechamento, mas não conduzem o atendimento.</p>
 
       <div className="stacked-fields template-list">
         <label className="field template-field template-utility-field">
-          <span>Exame físico normal</span>
+          <span className="template-label">Exame físico normal</span>
           <textarea
             rows={4}
+            placeholder="Texto padrão para exame físico sem alterações"
             value={templates.normalExam}
             onChange={(event) => onUpdateTemplate('normalExam', event.target.value)}
           />
         </label>
 
         <label className="field template-field template-utility-field">
-          <span>Exame físico alterado</span>
+          <span className="template-label">Exame físico alterado</span>
           <textarea
             rows={4}
+            placeholder="Texto padrão para exame físico com achados alterados"
             value={templates.alteredExam}
             onChange={(event) => onUpdateTemplate('alteredExam', event.target.value)}
           />
         </label>
 
         <label className="field template-field template-utility-field">
-          <span>Conduta padrão</span>
+          <span className="template-label">Conduta padrão</span>
           <textarea
             rows={4}
+            placeholder="Conduta padrão quando o campo não for preenchido"
             value={templates.defaultConduct}
             onChange={(event) => onUpdateTemplate('defaultConduct', event.target.value)}
           />
         </label>
 
         <label className="field template-field template-utility-field">
-          <span>Carimbo</span>
+          <span className="template-label">Carimbo</span>
           <textarea
             rows={5}
+            placeholder="Assinatura/carimbo do profissional"
             value={templates.stamp}
             onChange={(event) => onUpdateTemplate('stamp', event.target.value)}
           />

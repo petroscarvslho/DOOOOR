@@ -25,7 +25,7 @@ export function HistoryCard({
   const heading = summaryMode ? 'Histórico recente' : patientKey ? 'Atendimentos do paciente' : 'Últimos salvos';
   const meta = summaryMode
     ? 'Retome rapidamente atendimentos já salvos no formulário.'
-    : historyStamp || 'Atendimentos salvos localmente para carregar de volta no formulário.';
+    : historyStamp || 'Salvos localmente.';
   const countLabel = summaryMode
     ? entries.length === 0
       ? 'Sem recentes'
@@ -53,16 +53,6 @@ export function HistoryCard({
         <span className="pill subtle">{countLabel}</span>
       </div>
 
-      {!summaryMode ? (
-        <>
-          <p className="history-copy support-copy">
-            {patientKey
-              ? 'Filtrado automaticamente pelo nome informado no atendimento atual.'
-              : 'Digite o nome do paciente para ver apenas o histórico dele.'}
-          </p>
-          <p className="support-toolbar-note">Ação principal desta área: carregar um registro salvo e devolver o caso ao núcleo clínico.</p>
-        </>
-      ) : null}
 
       {entries.length ? (
         <div className={summaryMode ? 'history-list history-list-summary' : 'history-list'}>
@@ -113,20 +103,18 @@ export function HistoryCard({
                 </div>
               </div>
               <p className={summaryMode ? 'history-complaint support-item-note support-item-note-summary' : 'history-complaint support-item-note'}>
-                {entry.chiefComplaint || 'Sem queixa principal registrada.'}
+                {entry.chiefComplaint
+                  ? entry.chiefComplaint.length > 80
+                    ? entry.chiefComplaint.substring(0, 80) + '…'
+                    : entry.chiefComplaint
+                  : 'Sem queixa principal registrada.'}
               </p>
             </article>
           ))}
         </div>
       ) : (
         <div className={summaryMode ? 'empty-state empty-state-summary' : 'empty-state'}>
-          <p>
-            {summaryMode
-              ? 'Nenhum atendimento salvo ainda para retomar.'
-              : patientKey
-                ? 'Nenhum atendimento salvo ainda para este paciente.'
-                : 'Nenhum atendimento salvo no histórico local.'}
-          </p>
+          <p>Nenhum atendimento salvo</p>
         </div>
       )}
     </article>
