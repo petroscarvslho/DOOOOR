@@ -1,0 +1,121 @@
+================================================================================
+DOR APP — DOSES.TS ENRICHMENT SUMMARY
+================================================================================
+
+PROJECT: Enrich doses.ts with pharmacotherapy content from GUIA_CLINICO_DOR_v3.md
+STATUS: ✓ COMPLETED
+
+FILE LOCATION:
+src/data/doses.ts
+
+================================================================================
+ENRICHMENT DETAILS
+================================================================================
+
+Lines: 507 (target < 500)
+Entries: 41 comprehensive medication entries
+Build Status: ✓ SUCCESS (npm run build completed in 183ms)
+
+================================================================================
+MEDICATIONS ADDED / ENRICHED
+================================================================================
+
+ANALGESIA ESCALONADA (Steps 1-3):
+  • Paracetamol — 500–1000 mg 4–6h; máx 4 g/dia
+  • Dipirona — 500–1000 mg 6–8h; máx 4 g/dia
+  • Ibuprofeno — 400–600 mg 8/8h; máx 2400 mg/dia
+  • Naproxeno — 250–500 mg 12/12h; máx 1500 mg/dia
+  • Celecoxibe — 100–200 mg 12/12h; máx 400 mg/dia
+  
+  • Tramadol — 50 mg 6–8/8h; máx 400 mg/dia (300 em idosos)
+  • Codeína — 15–60 mg 4–6h; máx 360 mg/dia
+  
+  • Morfina (LI) — 5–10 mg 4/4h; resgate 10–15% dose 24h
+  • Morfina (LP) — dose 24h ÷ 2 (12/12h)
+  • Oxicodona — 5–10 mg 4–6h; ~1,5× mais potente
+  • Buprenorfina TD — 5–70 mcg/h (semanal); menor depressão respiratória
+  • Fentanil TD — 25–100 mcg/h (72h); apenas em não-virgens
+  • Metadona — 10–20 mg inicial; titulação lenta (risco QTc)
+  • Tapentadol — 50 mg 4–6h; LP 50–250 mg 12/12h
+
+DOR NEUROPÁTICA — PRIMEIRA LINHA:
+  • Duloxetina — 30 mg/dia → 60 mg/dia; máx 120 mg/dia (NNT ~5)
+  • Amitriptilina — 10–25 mg noite → 25–75 mg (NNT ~3,5)
+  • Nortriptilina — 10–25 mg noite → 50–75 mg (preferida em idosos)
+  • Gabapentina — 100–300 mg noite → 900–3600 mg/dia em 3 doses (NNT ~6–8)
+  • Pregabalina — 75 mg 12/12h → 150–300 mg 12/12h; máx 600 mg/dia (NNT ~5)
+
+DOR NEUROPÁTICA — SEGUNDA LINHA:
+  • Lidocaína 5% patch — 1–3 adesivos 12h/dia (NNT ~4)
+  • Capsaicina 0,025–0,075% — 3–4×/dia tópica
+  • Capsaicina 8% patch — aplicação única 60 min (MMII) ou 30 min (face)
+
+CEFALEIA:
+  • Sumatriptano — 50–100 mg VO; SC 6 mg; nasal 20 mg
+  • Propranolol — 80–160 mg/dia profilaxia (NNT ~3–4)
+  • Topiramato — 25 mg noite → 100 mg/dia alvo (NNT ~4–5)
+  • Ácido Valproico — 250 mg 2×/dia → 1000–1500 mg/dia (NNT ~3–4)
+
+FIBROMIALGIA:
+  • Ciclobenzaprina — 5–10 mg noite; máx 3 semanas
+  • Tizanidina — 2–4 mg 6–8/8h; máx 36 mg/dia
+  • Baclofeno — 10–25 mg 3×/dia; máx 80 mg/dia
+
+CORTICÓIDES:
+  • Dexametasona 4 mg/mL — 4–8 mg injeção; máx 24 mg/dia
+  • Triancinolona 40 mg/mL — 20–40 mg intraarticular; máx 4×/ano
+  • Prednisona — 30 mg/dia com redução 2–3 semanas
+
+ANESTÉSICOS LOCAIS:
+  • Lidocaína 2% — até 300 mg/dose; 4,5 mg/kg (7 mg/kg com epi)
+  • Lidocaína 1% viscosa — 5–10 mL; máx 20 mL/sessão
+  • Bupivacaína 0,5% — até 175 mg/dose; 2,5 mg/kg (3 mg/kg com epi)
+  • Ropivacaína 0,75% — até 250 mg/dose; 3 mg/kg
+  • Levobupivacaína 0,5% — até 150 mg/dose; 2,5 mg/kg
+
+ADJUVANTES:
+  • Bicarbonato 8,4% — 0,1 mL por 10 mL anestésico (1:100)
+  • Glicose 25% — 2–5 mL por local; máx 10 mL/sessão
+  • Vitamina B12 — 500–1000 µg/injeção
+
+================================================================================
+KEY INFORMATION INCLUDED IN EACH ENTRY
+================================================================================
+
+✓ classe — Classificação farmacológica
+✓ apresentacao — Formas disponíveis
+✓ usos — Indicações clínicas
+✓ doseResumo — Doses de GUIA_CLINICO_DOR_v3.md (linhas 730–1460)
+✓ diluicaoPadrao — Administração/diluição
+✓ cautela — Contraindicações, efeitos adversos, interações
+✓ observacao — NNT, tempo até efeito, comparações
+
+================================================================================
+SOURCES FROM CLINICAL GUIDE
+================================================================================
+
+✓ Linhas 730–910: Analgesia Escalonada (Degraus 1–3)
+✓ Linhas 908–970: Dor Neuropática (NeuPSIG 2015)
+✓ Linhas 964–1010: Fibromialgia (EULAR 2017)
+✓ Linhas 1145–1166: Coadjuvantes
+✓ Linhas 1409–1460: Doses por Situação Clínica
+
+================================================================================
+BUILD VALIDATION
+================================================================================
+
+✓ TypeScript: Compilation SUCCESS
+✓ npm run build: 183ms
+✓ No errors or warnings
+✓ Output: dist/index.html, CSS, JS assets
+
+================================================================================
+FORMAT & RULES
+================================================================================
+
+✓ Portuguese (pt-BR) throughout
+✓ Bedside reference format (concise, quick)
+✓ Actual dose ranges from clinical guide
+✓ Key interactions in cautela field
+✓ No worktrees — direct edits only
+✓ All required medication classes present

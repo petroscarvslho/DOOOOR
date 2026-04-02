@@ -10,6 +10,9 @@ interface HistoryCardProps {
   onLoadHistory: (entry: SavedAttendance) => void;
   onDeleteHistory: (entry: SavedAttendance) => void;
   onOpenRecentAttendance?: (entry: SavedAttendance) => void;
+  onExportAttendance?: (entry: SavedAttendance) => void;
+  onExportAttendanceJSON?: (entry: SavedAttendance) => void;
+  onExportHistoryCSV?: () => void;
 }
 
 export function HistoryCard({
@@ -21,6 +24,9 @@ export function HistoryCard({
   onLoadHistory,
   onDeleteHistory,
   onOpenRecentAttendance,
+  onExportAttendance,
+  onExportAttendanceJSON,
+  onExportHistoryCSV,
 }: HistoryCardProps) {
   const heading = summaryMode ? 'Histórico recente' : patientKey ? 'Atendimentos do paciente' : 'Últimos salvos';
   const meta = summaryMode
@@ -53,6 +59,18 @@ export function HistoryCard({
         <span className="pill subtle">{countLabel}</span>
       </div>
 
+      {!summaryMode && onExportHistoryCSV && entries.length > 0 ? (
+        <div className="support-toolbar">
+          <button
+            className="secondary-button support-main-button"
+            type="button"
+            onClick={onExportHistoryCSV}
+            title="Exportar histórico como CSV"
+          >
+            Exportar CSV
+          </button>
+        </div>
+      ) : null}
 
       {entries.length ? (
         <div className={summaryMode ? 'history-list history-list-summary' : 'history-list'}>
@@ -82,20 +100,41 @@ export function HistoryCard({
                         : 'secondary-button support-main-button history-button'
                     }
                     type="button"
-                    title={summaryMode ? `Retomar atendimento salvo de ${entry.patientName}` : undefined}
+                    title={`Retomar atendimento salvo de ${entry.patientName}`}
                     onClick={() =>
                       summaryMode && onOpenRecentAttendance
                         ? onOpenRecentAttendance(entry)
                         : onLoadHistory(entry)
                     }
                   >
-                    {summaryMode ? 'Retomar atendimento' : 'Carregar'}
+                    {summaryMode ? 'Retomar atendimento' : 'Retomar'}
                   </button>
+                  {!summaryMode && onExportAttendance ? (
+                    <button
+                      className="ghost-button history-button"
+                      type="button"
+                      onClick={() => onExportAttendance(entry)}
+                      title="Exportar atendimento como texto"
+                    >
+                      📄
+                    </button>
+                  ) : null}
+                  {!summaryMode && onExportAttendanceJSON ? (
+                    <button
+                      className="secondary-button history-button"
+                      type="button"
+                      onClick={() => onExportAttendanceJSON(entry)}
+                      title="Exportar atendimento como JSON"
+                    >
+                      JSON
+                    </button>
+                  ) : null}
                   {!summaryMode ? (
                     <button
                       className="ghost-button danger-button support-danger-button history-button"
                       type="button"
                       onClick={() => onDeleteHistory(entry)}
+                      aria-label={`Remover atendimento de ${entry.patientName}`}
                     >
                       Remover
                     </button>
@@ -114,9 +153,13 @@ export function HistoryCard({
         </div>
       ) : (
         <div className={summaryMode ? 'empty-state empty-state-summary' : 'empty-state'}>
-          <p>Nenhum atendimento salvo</p>
+          <p className="empty-state-icon">📋</p>
+          <p><strong>Nenhum atendimento salvo</strong></p>
+          <p className="empty-state-hint">Complete um atendimento e clique em "Salvar" para registrar no histórico.</p>
         </div>
       )}
     </article>
   );
 }
+
+export default HistoryCard;

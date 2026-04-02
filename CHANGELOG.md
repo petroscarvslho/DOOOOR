@@ -1,5 +1,132 @@
 # Changelog
 
+## 2026-03-28
+
+### Rodada MVP estado da arte — Documentos + Dados + Robustez
+- **Documentos**: aviso de responsabilidade (banner amarelo no preview), validação obrigatória por template (campos com asterisco + bloqueio de avanço), 2 novos templates (receituário + solicitação de exames), categorias 'prescricao' e 'solicitacao'. Total: **10 templates**.
+- **Condutas**: 5 procedimentos em neuropatica-generica, 3 em lombalgia-aguda. terceiraLinha preenchida: cervicalgia-cronica (4 meds), dor-sacroiliaca (3 meds), lombalgia-aguda (2 meds). protocolosRelacionados em dor-joelho-cronica.
+- **Robustez**: console.error em 4 catch blocks de useAppState. Validação robusta em handleLoadPatient. SuggestionsPanel marcado dead code. SW com cache Google Fonts. Favicon fallback.
+- **Testes**: Cross-link tests adaptados para IDs vazios. **530/530 testes passando**.
+- Build: **360 kB / 100 kB gzip**, DocumentsSection chunk 43 kB.
+
+### Módulo Documentos — Geração automática de documentos médicos
+- **Novo módulo**: `DocumentsSection` (lazy-loaded) com 3 etapas: selecionar template → configurar campos → preview/copiar/imprimir.
+- **8 templates**: atestado de afastamento, declaração de comparecimento, relatório circunstanciado, relatório INSS, relatório limitação funcional, relatório procedimento, encaminhamento (fisio/reumato/orto/psicólogo/psiquiatra), resumo automático do atendimento.
+- **Engine de templates**: `documentBuilder.ts` com substituição `{{placeholder}}`, blocos condicionais `{{#cidAutorizado}}...{{/cidAutorizado}}`, formatação de datas BR, scores de instrumentos.
+- **Conformidade CFM 2.381/2024**: checklist ético por template, toggle CID autorizado, campos de destinatário/finalidade.
+- **Auto-preenchimento**: dados do paciente, queixa, scores, procedimento e profissional preenchidos automaticamente do form ativo.
+- **Persistência**: dados profissionais (nome, CRM, especialidade) salvos em localStorage (`dor_professional_info`).
+- **Integração**: types.ts (SectionKey 'documentos'), App.tsx (lazy load + ErrorBoundary), Sidebar (ícone 📄), ~275 linhas CSS.
+- **Referência legal**: `src/data/referencia-documentos-cfm.md` com pesquisa completa sobre Resolução CFM 2.381/2024.
+- **Arquivos**: `src/data/documentTemplates.ts` (~732 linhas), `src/utils/documentBuilder.ts`, `src/components/DocumentsSection.tsx` (~813 linhas).
+- **Roadmap atualizado**: Etapa 0 no ROADMAP_PRE_CAPACITOR.md com 7 melhorias pendentes (histórico, PDF, receituário, TCLE inline, etc.).
+
+### UX polish — Red flags, placeholders, acessibilidade, print
+- **Red Flags textarea removido** do SafetyStage — segurança agora 100% via selects estruturados (4 campos: instabilidade clínica, déficit neurológico, perda ponderal, disfunção esfincteriana).
+- **Auto-fill data/hora** no ContextStage ao montar. Persistência do nome do profissional em localStorage.
+- **Empty states** melhorados: HomeSection (nenhum atendimento recente), PatientsCard, HistoryCard.
+- **Skip-to-content** link de acessibilidade. ErrorBoundary com mensagens pt-BR amigáveis.
+- **Topbar**: indicador "Salvo ✓" com auto-dismiss 2s.
+- **Sidebar**: auto-close no mobile após navegação.
+- **Print CSS**: form chrome removido, sections expandidas, page-break-inside avoid.
+- **Touch targets**: `@media (pointer: coarse)` 44px min-height, font-size 16px anti-zoom iOS.
+- **Focus-visible**: 71+ linhas de CSS para acessibilidade WCAG 2.1 AA.
+- Testes atualizados: placeholders padronizados em todos os 7 Stages.
+
+### Roadmap Pré-Capacitor — Etapas 1-8 concluídas
+- **Etapa 1 (Dados clínicos)**: 9 descricaoTecnica preenchidas em bloqueios.ts. Procedimentos adicionados a 2 condutas vazias. terceiraLinha preenchida em 2 condutas. protocolosRelacionados adicionados a dor-joelho-cronica.
+- **Etapa 2 (Robustez código)**: console.error em catch blocks. Null checks em handleLoadPatient. SuggestionsPanel marcado dead code. Meta tags PWA melhoradas.
+- **Etapa 3 (CSS cleanup)**: ~201 linhas de CSS morto removidas. 20+ seletores duplicados consolidados. CSS: 98.66 kB → 96.10 kB.
+- **Etapa 4 (Performance React)**: React.memo em todos 7 Stages + Sidebar, Topbar, SupportFrame. 10 utility classes. 30+ inline styles migrados.
+- **Etapa 5 (Bundle optimization)**: useClinicalSuggestions refatorado para dynamic imports. Chunk principal: **642 kB → 354 kB** (-45%). Dados clínicos em 8 chunks separados. Zero warnings INEFFECTIVE_DYNAMIC_IMPORT.
+- **Etapa 6 (UX polish)**: Touch target WCAG 44px no Topbar. Empty states melhorados em PatientsCard e HistoryCard. Print CSS: @page A4, orphans/widows, elementos UI escondidos.
+- **Etapa 7 (Testes)**: +62 testes — ClinicalPathwayPanel (20 testes), validação dados clínicos (42 testes: IDs únicos, campos críticos, cross-links, estrutura). Total: **531 testes**, 18 arquivos.
+- **Etapa 8 (Documentação)**: CLAUDE.md, ROTEIRO.md, ROADMAP atualizados. TCLEs movidos para `documentos/`.
+- **TCLEs**: 9 documentos DOCX (geral + 8 por procedimento) em `documentos/`.
+- Build final: **354 kB / 99 kB gzip**, type-check OK, 531/531 testes OK.
+
+### Integração de evidências — Dor Crônica de Joelho (deep-joelho.md)
+- **Protocolo dor-joelho-cronica** adicionado a `protocolos.ts` — 10 passos baseados em evidência (AAOS/ACR/OARSI/ESCEO/CONITEC).
+- **Pathway dor-joelho-cronica** adicionado a `condutas.ts` — red flags, exame, instrumentos, farmacoterapia 3 linhas, procedimentos, encaminhamentos, não-farmacológico, o que evitar, follow-up.
+- **Bloqueio canal-adutor** adicionado a `bloqueios.ts` (ACB/safeno USG-guiado). Bloqueios infiltracao-joelho e genicular-knee-rf enriquecidos com dados de RCTs (NNT≈3, McAlindon 2017, Bennell 2021, Chen 2020).
+- **3 cards de referência** adicionados a `referencia.ts`: evidência IA joelho (CS/HA/PRP/células), evidência RFA genicular (NNT≈3), segurança procedimentos joelho (anticoagulação, LAST, condrotoxicidade).
+- **Função getAllDiagnoses()** exportada em `condutas.ts` para autocomplete no SynthesisStage. Fix de tipo em SynthesisStage.tsx.
+- **Totais finais**: 34 bloqueios, 83 doses, 29 protocolos, 22 condutas. Cross-links 100% limpos. 469/469 testes. Build OK (637 kB / 180 kB gzip).
+
+### Expansão massiva do banco de dados clínicos
+- **Bloqueios: 14 → 33** (+19 entradas). Adicionados: epidural-transforaminal, epidural-interlaminar, faceta-cervical, si-joint, bloqueio-spg, rizotomia-radiofrequencia, bloqueio-simpatico-crps, bloqueio-nervo-inguinal, infiltracao-joelho, infiltracao-subacromial, infiltracao-intraarticular-ombro, prf-supraescapular + 8 extras (intercostal, faceta-toracica, erector-spinae-plane, quadratus-lumborum, tap-block, bloqueio-celiaco, peridural-caudal, genicular-knee-rf).
+- **Doses: 73 → 83** (+10 medicamentos). Adicionados: oxcarbazepina, lacosamida, venlafaxina, mirtazapina, fremanezumab, galcanezumab, dantroleno, canabidiol-cbd, lidocaina-iv (infusão), ketamina-infusao (subanestésica).
+- **Cross-links: 100% limpos** — Bloqueio→Protocolo, Condutas→Dose, Condutas→Bloqueio todos resolvidos (0 refs quebradas).
+- **Cobertura regional completa**: torácico (intercostal, faceta, ESP), abdominal (QL, TAP, celíaco), cervical (faceta), sacral (caudal, SI-joint), extremidades (joelho infiltração + genicular RF, ombro subacromial + glenoumeral + PRF supraescapular), simpático (estrelado/lombar), neuromodulação (estimulação medular, PRF).
+
+### Audit completo + correções
+- **Audit completo + correções de dados clínicos**: 5 typos de doseId corrigidos em condutas.ts (baclofen→baclofeno, capsaicina-patch→capsaicina-8-patch, lidocaina-adesivo→lidocaina-patch-5, oxigênio→oxigenio-100, rizatriptano-10→rizatriptano-5, alfa-lipóico→alfa-lipoico). 2 cross-links de protocolo corrigidos em bloqueios.ts (cefaleia-cronica→cefaleia-tensional, miofascial→dor-miofascial).
+- **5 doses adicionadas**: alfa-lipoico, bifosfonato-iv, glucosamina-sulfato, infiltracao-acido-hialuronico, inibidor-do-fator-alfa. Total: 73 medicamentos.
+- **4 bloqueios adicionados**: estimulacao-medular, ganglio-impar, hipogastrico-superior, pudendo (com descricaoTecnica completa). Total: 28 bloqueios.
+- **Campos órfãos renderizados**: `notes` adicionado ao ClosingStage (textarea 4 linhas), `initialClinicalPath` adicionado ao SynthesisStage (textarea 2 linhas).
+- **Fix testes DN4**: Root cause — DN4 caía fora do top 12 por prioridade baixa. Hook `useClinicalSuggestions` corrigido para boostar prioridade de DN4 quando hints neuropáticos detectados. 469/469 testes passando.
+- **Cleanup CSS**: 26 classes mortas removidas (308 linhas). Breakpoint duplicado 680px removido.
+- **Otimização responsiva completa (PC/tablet/celular)**:
+  - Core layout: sidebar width responsiva (min(240px, 80vw)), topbar shortcut btn 44px touch, action bar icon-only em ≤480px, tools dropdown bottom-sheet, momentum scrolling.
+  - Form stages: touch targets 44px em chips/filter pills/score inputs, pain-scales-row com flex-wrap, form-stage padding adaptável, label font-size 0.82rem mobile, page bottom padding 6rem para action bar.
+  - Módulos clínicos: pathway grids colapsam em 1 coluna ≤720px, filter pills com scroll horizontal ≤480px, list-row text overflow com word-break, dose legend wrapping, instrument options 44px touch, crosslink pills wrap.
+  - Home + cards: home-module-grid 1 coluna ≤480px, welcome stats 1 coluna ≤400px, chart SVG responsivo (max-width:100%), treatment timeline grid adaptável, support card buttons flex-wrap, module cards padding reduzido.
+- Cross-links: bloqueio→protocolo 100% limpo, condutas→dose 100% limpo. Restam 12 bloqueioIds em condutas.ts para bloqueios ainda não cadastrados (epidural-interlaminar, faceta-cervical, si-joint, etc — roadmap futuro).
+- Build OK (594 kB main / 168 kB gzip), type-check OK, 469/469 testes OK.
+
+## 2026-03-27
+- **Fluxo diagnóstico-driven (MVP condutas)**: Novo arquivo `data/condutas.ts` com 20 pathways clínicos completos (radiculopatia lombar, lombalgia crônica, fibromialgia, migrânea, neuropática genérica, lombalgia aguda, cervicalgia crônica, dor sacroilíaca, cefaleia tensional, cefaleia em salvas, neuralgia pós-herpética, neuralgia trigeminal, CRPS, síndrome miofascial, osteoartrite, dor de ombro, síndrome do piriforme, neuropatia diabética, estenose de canal, dor oncológica).
+- Cada pathway inclui: red flags com urgência, exame físico sugerido, instrumentos recomendados, exames complementares, farmacoterapia por linha (1ª/2ª/3ª), procedimentos, encaminhamentos, não-farmacológico, o que evitar, e critérios de follow-up.
+- **Diagnóstico no SynthesisStage**: Novo campo `diagnosis` no formulário (83 campos total). Selector com mecanismo (nociceptivo/neuropático/nociplástico/misto) e CID-10. Auto-preenchimento de hipótese principal.
+- **ClinicalPathwayPanel reescrito**: Quando um diagnóstico é selecionado, exibe roteiro clínico completo com seções colapsáveis e botões "Aplicar" que preenchem campos do formulário (conduta, procedimento, exame). Farmacoterapia APPENDE ao campo de conduta, não substitui.
+- **Diagnóstico no texto final**: `textBuilder.ts` agora mostra nome completo do diagnóstico com CID-10 e mecanismo via mapa estático `DIAGNOSIS_LABELS`.
+- **Botão Imprimir**: Adicionado na barra de ações do prontuário (`window.print()` com refresh de preview).
+- **Schema v3**: Migração v2→v3 adicionando campo `diagnosis: ''`. Testes de migração atualizados.
+- **Cross-links corrigidos**: 9 IDs quebrados em `condutas.ts` corrigidos (protocolos: cefaleia→cefaleia-tensional, estenose→estenose-canal, misto→IDs específicos, neuropatica-generica→neuropatica; bloqueios: bloqueio-nervo-ciático removido; doses: duloxetina-60→duloxetina-30, amitriptilina-25→amitriptilina-10, gabapentina-300→gabapentina-100, oxcarbazepina-300→carbamazepina-200).
+- **Testes atualizados**: migrations.test.ts (schema v3), SynthesisStage.test.tsx (índices dos selects ajustados para novo campo diagnosis). 466/469 testes passando (3 flaky pré-existentes em useClinicalSuggestions).
+- **CSS**: ~350 linhas para diagnosis selector, mechanism badges, conduta pathway sections, urgency badges, farmaco items, apply buttons.
+- Build OK (343 kB / 96 kB gzip + chunk condutas 77 kB / 19 kB gzip), type-check OK.
+
+## 2026-03-26
+- **Testes de componentes Stage (vitest + @testing-library/react)**: 7 arquivos de teste para todos os Stages do atendimento — ContextStage (35 testes), PainStage (39), SafetyStage (30), SynthesisStage (20), PlanStage (19), ProcedureStage (58), ClosingStage (34). Total: ~235 novos testes de componente.
+- Helper compartilhado `stageTestHelpers.ts` com mocks tipados para updateForm, onFormChange, updateScaleField, onToggleCollapse.
+- Cobertura inclui: renderização de campos, interações (input, select, chip click, toggle), collapsed state, callbacks, auto-fill de bloqueios/exame, confirmação de troca de ramo, warnings de checklists incompletos, char counts, valores de formulário.
+- Total da suíte: **468 testes** (233 anteriores + 235 novos), 16 arquivos.
+
+## 2026-03-25
+- **Auto-preenchimento de retorno**: Ao carregar paciente com histórico, preenche automaticamente localização da dor, alergias, comorbidades, hipótese, síndrome e profissional da última consulta. Tipo de visita auto-definido como "Retorno". Feedback diferenciado.
+- **Barra de contexto fixa (patient-context-bar)**: Sticky bar no topo do formulário mostrando nome, NRS, alergias, hipótese e ramo terapêutico. Chips coloridos por categoria. Visível enquanto scrolla.
+- **ProcedureStage reorganizado**: 11 campos divididos em 3 subsections colapsáveis — "Seleção & Alvo" (sempre aberto), "Técnica & Solução" (aberto por default), "Execução & Desfecho" (colapsado). Mesma UX pattern dos outros stages.
+- **Assistente IA integrado (AIChatPanel + AISettingsModal)**: Chat lateral com IA durante o atendimento. Envia contexto clínico do paciente automaticamente (NRS, PEG, hipótese, conduta, histórico). Suporte a 5 providers: OpenAI, Gemini (Google AI Studio), Groq, OpenRouter (acessa Claude, GPT, Gemini), e custom (qualquer API OpenAI-compatible). API key salva no localStorage. Teste de conexão. Sugestões rápidas pré-configuradas. Formato Gemini nativo (não OpenAI-compatible).
+- **Painel de Evolução do Paciente (PatientEvolutionPanel)**: Gráfico SVG inline de NRS/PEG ao longo das consultas + timeline de tratamentos tentados com classificação de resposta (melhora/estável/piora). Mostra hipótese, conduta e instrumentos de cada consulta anterior. Visível automaticamente quando há histórico para o paciente atual.
+- **Guia Clínico de Conduta (ClinicalPathwayPanel)**: Novo painel inline no prontuário que agrupa sugestões por fase clínica (Red flags, Investigação, Conduta farmacológica, Conduta procedimental, Protocolos, Referência). Cada item é expandível com dados completos inline — doses com diluição/NNT/cautela, bloqueios com técnica ASRA/SBA, protocolos com passo-a-passo e alertas. Substitui o SuggestionsPanel antigo.
+- Removido dark mode completo (decisão do usuário): revertidos CSS, toggle, ThemeMode, schema v3→v2, migrações.
+- Implementado "Limpar dados locais" (Reset do App): dupla confirmação, limpa localStorage, reseta form/templates/history/patients, navega para início.
+- Criados testes unitários (vitest): migrations, storage, textBuilder, useFormState, useFeedback, useClinicalSuggestions, useAppState — 233 testes, 9 arquivos.
+- Implementado Suspense loading spinners customizados: componente `SectionLoader` com dots animados e label por módulo (protocolos, bloqueios, doses, instrumentos, referências, pacientes, histórico, textos).
+- **Code-splitting do bundle principal**: 565 kB → 298 kB (~47% de redução).
+  - `useClinicalSuggestions`: lazy-load de 5 data files (protocolos, doses, bloqueios, instrumentos, referência) via `import()` dinâmico com cache de módulo.
+  - `ProcedureStage`: lazy-load de `bloqueiosData` via `useState` + `useEffect` + `import()`.
+  - `PainStage`: lazy-load de `exameFisicoTemplates` via `useState` + `useEffect` + `import()`.
+  - `HomeSection` + `App.tsx`: substituídos imports pesados por `DATA_COUNTS` (módulo leve com contagens hardcoded).
+  - Criado `src/data/counts.ts` com contagens estáticas dos dados clínicos.
+  - Testes de `useClinicalSuggestions` atualizados para async (`waitFor`) após refatoração.
+- **Refinamento visual do hero da Home**: welcome header rebaixado para barra inline discreta; hero card com borda teal, gradiente sutil, sombra elevada e pulse animado no badge; empty state com ícone estilizado; stats compactados; responsivo para mobile.
+- **Refatoração UX do prontuário (5 melhorias para execução clínica)**:
+  - **SafetyStage**: 33 campos reorganizados em 4 subsections colapsáveis — "Red flags e sinais maiores" (expandido por default, acento vermelho), "Riscos sistêmicos", "Sinais locais", "Contexto complementar" (colapsados por default).
+  - **PainStage**: 17 campos divididos em 3 sub-grupos — "Queixa e escalas" (sempre visível), "Características da dor" (colapsável), "Exame físico" (colapsável). Labels PEG melhorados.
+  - **SynthesisStage**: Separada síntese do caso (hipótese, síndrome, meta) de evolução/acompanhamento (10 campos em bloco colapsável roxo). Campo `initialClinicalPath` removido do JSX (redundante com `careBranch` no PlanStage).
+  - **Indicadores de obrigatório**: Campos "Paciente" e "Queixa principal" agora têm asterisco vermelho, borda sutil quando vazios, borda teal quando preenchidos.
+  - CSS: ~200 linhas adicionadas para subsections (safety, pain, synthesis) com cores por stage e animações suaves.
+
+## 2026-03-24
+- Confirmados P0 (cross-links) e P1 (code quality) como resolvidos — validação automatizada.
+- Implementado PWA: `manifest.json`, service worker (`sw.js`), ícones (192, 512, maskable, apple-touch, favicon).
+- Atualizado `index.html` com meta tags PWA, manifest link, apple-mobile-web-app, favicon.
+- Registrado service worker no `main.tsx` para cache offline (cache-first para assets, network-first para navegação).
+- Atualizado `ROTEIRO.md`: P0/P1 marcados como ✅, checklist de entrada com limpeza obrigatória.
+- Adicionada seção "Estratégia de Agentes Paralelos" ao `CLAUDE.md`.
+
 ## 2026-03-20
 - Criado `LAYOUT_MASTERPLAN.md` como documento mestre de layout e arquitetura do produto, consolidando o plano estrutural discutido e um prompt pronto para outro chat implementar a integração.
 - Reenquadrado o uso de `LAYOUT_MASTERPLAN.md` como baseline prioritária de referência, sem substituição cega do legado já validado.

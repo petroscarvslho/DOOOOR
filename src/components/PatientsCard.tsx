@@ -1,9 +1,8 @@
 import { type AttendanceForm, type PatientRecord } from '../types';
-import { formatDate, formatDateTime } from '../utils/formatters';
+import { formatDate } from '../utils/formatters';
 
 interface PatientsCardProps {
   form: AttendanceForm;
-  patients: PatientRecord[];
   patientKey: string;
   patientStamp: string;
   patientFeedback: string;
@@ -15,7 +14,7 @@ interface PatientsCardProps {
 
 export function PatientsCard({
   form,
-  patientKey,
+  patientKey: _patientKey,
   patientStamp,
   patientFeedback,
   patientItems,
@@ -40,6 +39,7 @@ export function PatientsCard({
           type="button"
           onClick={onSavePatient}
           disabled={!form.patientName.trim()}
+          aria-label="Salvar dados do paciente atual"
         >
           Salvar paciente
         </button>
@@ -64,6 +64,7 @@ export function PatientsCard({
                     className="secondary-button support-main-button history-button"
                     type="button"
                     onClick={() => onLoadPatient(entry)}
+                    aria-label={`Usar dados de ${entry.name}`}
                   >
                     Usar
                   </button>
@@ -71,6 +72,7 @@ export function PatientsCard({
                     className="ghost-button danger-button support-danger-button history-button"
                     type="button"
                     onClick={() => onDeletePatient(entry)}
+                    aria-label={`Remover paciente ${entry.name}`}
                   >
                     Remover
                   </button>
@@ -81,9 +83,13 @@ export function PatientsCard({
         </div>
       ) : (
         <div className="empty-state">
-          <p>Nenhum paciente salvo</p>
+          <p className="empty-state-icon">👤</p>
+          <p><strong>Nenhum paciente salvo</strong></p>
+          <p className="empty-state-hint">Preencha um atendimento e clique em "Salvar paciente" para vê-lo aqui.</p>
         </div>
       )}
     </article>
   );
 }
+
+export default PatientsCard;

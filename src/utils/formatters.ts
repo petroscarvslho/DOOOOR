@@ -28,7 +28,7 @@ export function formatDate(value: string) {
 
   const [year, month, day] = value.split('-');
   if (!year || !month || !day) {
-    return value;
+    return '—';
   }
 
   return `${day}/${month}/${year}`;
@@ -45,6 +45,9 @@ export function formatDateTime(value: string) {
       timeStyle: 'short',
     }).format(new Date(value));
   } catch {
+    // Fallback: try to extract a readable date from common formats (e.g. ISO)
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) return `${match[3]}/${match[2]}/${match[1]}`;
     return value;
   }
 }

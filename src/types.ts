@@ -78,9 +78,12 @@ export type AttendanceForm = {
   painOnset: string;
   currentHistory: string;
   examMode: ExamMode;
+  examRegion: string;
   examDetails: string;
   conduct: string;
   notes: string;
+  diagnosis: string;
+  instrumentScores?: Record<string, { score: number; max: number; label: string }>;
 };
 
 export type Templates = {
@@ -110,9 +113,10 @@ export type PatientRecord = {
   savedAt: string;
 };
 
-export type SectionKey = 'inicio' | 'atendimento' | 'protocolos' | 'bloqueios' | 'doses' | 'referencia' | 'pacientes' | 'historico' | 'editar';
+export type SectionKey = 'inicio' | 'atendimento' | 'protocolos' | 'bloqueios' | 'doses' | 'instrumentos' | 'referencia' | 'documentos' | 'pacientes' | 'historico' | 'editar';
 
 export type StoredState = {
+  schemaVersion?: number;
   version?: string;
   exportedAt?: string;
   form?: Partial<AttendanceForm>;
@@ -131,18 +135,21 @@ export const STORAGE_KEY = 'dor.local.attendance.v1';
 export const shellSections: Array<{
   key: SectionKey;
   label: string;
+  icon: string;
   description: string;
   group: 'core' | 'support';
 }> = [
-  { key: 'inicio', label: 'Home', description: 'Entrada operacional e retomada rápida', group: 'core' },
-  { key: 'atendimento', label: 'Atendimento', description: 'Caso ativo, plano e fechamento', group: 'core' },
-  { key: 'protocolos', label: 'Protocolos', description: 'Decisão clínica por cenário', group: 'core' },
-  { key: 'bloqueios', label: 'Bloqueios', description: 'Execução técnica por região', group: 'core' },
-  { key: 'doses', label: 'Doses', description: 'Diluição, volume e segurança', group: 'core' },
-  { key: 'referencia', label: 'Ref. rápida', description: 'Emergência, LAST e checklists', group: 'core' },
-  { key: 'historico', label: 'Histórico', description: 'Retomada de atendimentos salvos', group: 'support' },
-  { key: 'pacientes', label: 'Pacientes', description: 'Cadastro local de apoio', group: 'support' },
-  { key: 'editar', label: 'Textos', description: 'Modelos locais e carimbo', group: 'support' },
+  { key: 'inicio', label: 'Home', icon: '🏠', description: 'Entrada operacional e retomada rápida', group: 'core' },
+  { key: 'atendimento', label: 'Atendimento', icon: '📝', description: 'Caso ativo, plano e fechamento', group: 'core' },
+  { key: 'protocolos', label: 'Protocolos', icon: '📋', description: 'Decisão clínica por cenário', group: 'core' },
+  { key: 'bloqueios', label: 'Bloqueios', icon: '💉', description: 'Execução técnica por região', group: 'core' },
+  { key: 'doses', label: 'Doses', icon: '💊', description: 'Diluição, volume e segurança', group: 'core' },
+  { key: 'instrumentos', label: 'Instrumentos', icon: '📊', description: 'Avaliação clínica validada', group: 'core' },
+  { key: 'referencia', label: 'Ref. rápida', icon: '📖', description: 'Emergência, LAST e checklists', group: 'core' },
+  { key: 'documentos', label: 'Documentos', icon: '📄', description: 'Atestados, relatórios e encaminhamentos', group: 'core' },
+  { key: 'historico', label: 'Histórico', icon: '📂', description: 'Retomada de atendimentos salvos', group: 'support' },
+  { key: 'pacientes', label: 'Pacientes', icon: '👤', description: 'Cadastro local de apoio', group: 'support' },
+  { key: 'editar', label: 'Textos', icon: '⚙️', description: 'Modelos locais e carimbo', group: 'support' },
 ];
 
 export function getCurrentDateInputValue() {
@@ -231,102 +238,23 @@ export const defaultForm: AttendanceForm = {
   painOnset: '',
   currentHistory: '',
   examMode: 'normal',
+  examRegion: '',
   examDetails: '',
   conduct: '',
   notes: '',
+  diagnosis: '',
+  instrumentScores: {},
 };
 
 export const defaultTemplates: Templates = {
   normalExam:
-    'Paciente em bom estado geral, lúcido, orientado, afebril, sem sinais de alarme ao exame físico direcionado.',
+    'Paciente em bom estado geral, lúcido, orientado no tempo e espaço, cooperativo, afebril, eupneico, corado, hidratado, acianótico, anictérico. Sinais vitais estáveis e compatíveis com a faixa etária. Exame físico direcionado para a queixa de dor: ausência de deformidades, edema, hiperemia ou sinais flogísticos na região da queixa. Palpação sem reprodução de dor incapacitante. Amplitude de movimento preservada e funcional. Marcha sem antálgica. Exame neurológico sumário: força muscular global preservada, sensibilidade preservada nos dermátomos relevantes, reflexos profundos presentes e simétricos. Sem sinais de alarme (déficit neurológico progressivo, disfunção esfincteriana, síndrome de cauda equina). Exame físico direcionado dentro dos limites da normalidade, sem achados que contraindiquem o plano terapêutico proposto.',
   alteredExam:
-    'Paciente com alterações ao exame físico direcionado compatíveis com a queixa atual, exigindo correlação clínica.',
+    'Paciente em bom estado geral, lúcido, orientado, cooperativo, afebril. Apresenta alterações ao exame físico direcionado compatíveis com a queixa atual, exigindo correlação clínica detalhada.',
   defaultConduct:
     'Orientações gerais, ajuste terapêutico conforme avaliação clínica e reavaliação conforme evolução.',
   stamp:
     '__________________________________\nDr(a). Nome do Profissional\nCRM/UF 00000\nEspecialidade',
 };
 
-export function hasDraftInProgress(form: AttendanceForm): boolean {
-  const currentPatientName = form.patientName.trim();
-  return Boolean(
-    currentPatientName ||
-      form.patientBirthDate ||
-      form.patientContact.trim() ||
-      form.visitTime ||
-      form.visitType ||
-      form.professionalName.trim() ||
-      form.painDuration ||
-      form.painTemporalClassification ||
-      form.painPrimaryLocation.trim() ||
-      form.painScore ||
-      form.pegPainAverage ||
-      form.pegEnjoyment ||
-      form.pegGeneralActivity ||
-      form.redFlags.trim() ||
-      form.allergies.trim() ||
-      form.anticoagulantStatus ||
-      form.infectionStatus ||
-      form.pregnancyStatus ||
-      form.relevantComorbidity.trim() ||
-      form.clinicalInstabilityStatus ||
-      form.newNeurologicalDeficitStatus ||
-      form.unexplainedWeightLossStatus ||
-      form.sphincterDysfunctionStatus ||
-      form.activeCancerHistoryStatus ||
-      form.relevantImmunosuppressionStatus ||
-      form.currentFeverStatus ||
-      form.currentChillsStatus ||
-      form.localSiteInfectionStatus ||
-      form.localSecretionStatus ||
-      form.localHyperemiaStatus ||
-      form.localEdemaStatus ||
-      form.localHeatStatus ||
-      form.localTendernessStatus ||
-      form.localPainFunctionalLimitationStatus ||
-      form.recentLocalProcedureExposureStatus ||
-      form.recentLocalTraumaStatus ||
-      form.riskContext.trim() ||
-      form.baselineDeficit.trim() ||
-      (form.careBranch === 'Procedimental' && form.procedureAdditionalFactors.trim()) ||
-      form.mainHypothesis.trim() ||
-      form.syndromeOrTargetRegion.trim() ||
-      form.initialClinicalPath ||
-      form.functionalGoal.trim() ||
-      form.evolutionSummary.trim() ||
-      form.previousVisitDate ||
-      form.previousVisitInterval ||
-      form.visitSequence ||
-      form.previousVisitComparison ||
-      form.caseEvolution ||
-      form.priorPlanResponse ||
-      form.priorPlanAdherence ||
-      form.painEvolutionSinceLastVisit ||
-      form.functionalEvolutionSinceLastVisit ||
-      form.nextSteps.trim() ||
-      form.careBranch ||
-      (form.careBranch === 'Procedimental' && form.procedureTarget.trim()) ||
-      (form.careBranch === 'Procedimental' && form.procedureSide) ||
-      (form.careBranch === 'Procedimental' && form.procedureTechnique.trim()) ||
-      (form.careBranch === 'Procedimental' && form.procedureSolutionDilution.trim()) ||
-      (form.careBranch === 'Procedimental' && form.procedureVolume.trim()) ||
-      (form.careBranch === 'Procedimental' && form.procedureImmediateResponse.trim()) ||
-      (form.careBranch === 'Procedimental' && form.procedureIntercurrences.trim()) ||
-      (form.careBranch === 'Procedimental' && form.procedureChecklistStatus) ||
-      (form.careBranch === 'Procedimental' && form.procedureMinimumDocumentationStatus) ||
-      (form.careBranch === 'Procedimental' && form.procedureDischargeChecklistStatus) ||
-      form.visitMinimumRecordStatus ||
-      form.finalStatus ||
-      form.dischargeGuidance.trim() ||
-      form.chiefComplaint.trim() ||
-      form.painTriggerRelief.trim() ||
-      form.painCharacter.trim() ||
-      form.painRadiation.trim() ||
-      form.painPattern ||
-      form.painOnset ||
-      form.currentHistory.trim() ||
-      form.examDetails.trim() ||
-      form.conduct.trim() ||
-      form.notes.trim(),
-  );
-}
+// Note: draftInProgress logic lives in useFormState hook (single source of truth)

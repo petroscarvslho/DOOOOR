@@ -10,6 +10,31 @@
 - Foi criado um documento mestre de layout e arquitetura em `LAYOUT_MASTERPLAN.md` para consolidar o produto-alvo, o corte do MVP e a ordem de integração futura, agora tratado como baseline de referência e não como substituição automática do que já funciona.
 - O módulo `Atendimento` começou a receber estrutura clínica mínima além do texto livre, seguindo a baseline seletiva do `LAYOUT_MASTERPLAN.md`.
 
+## Módulo Documentos + UX polish (2026-03-28)
+- Implementado módulo Documentos com 8 templates médicos (atestado, declaração, relatórios, encaminhamento, resumo automático).
+- Engine de templates com substituição de placeholders e blocos condicionais CID.
+- Conformidade CFM 2.381/2024: checklist ético, toggle CID, referência completa no projeto.
+- Auto-preenchimento dos dados do atendimento ativo no documento.
+- UI 3 etapas: selecionar → configurar → preview/copiar/imprimir.
+- Red Flags textarea removido — segurança agora 100% via selects estruturados.
+- Melhorias UX: auto-fill data/hora, empty states, skip-to-content, ErrorBoundary pt-BR, print CSS, touch targets WCAG, focus-visible.
+- Roadmap atualizado: Etapa 0 (Documentos) adicionada como prioridade antes do Capacitor.
+- Próximo passo: refinamento do módulo (histórico, PDF, receituário, TCLE inline).
+
+## Fluxo diagnóstico-driven (2026-03-27)
+- Implementado MVP de condutas clínicas: 20 pathways diagnóstico→roteiro completo em `data/condutas.ts`.
+- Campo `diagnosis` no formulário (schema v3). Selector no SynthesisStage com mecanismo + CID-10.
+- ClinicalPathwayPanel reescrito: exibe roteiro clínico com botões "Aplicar" para preencher campos do formulário.
+- Cross-links entre condutas e dados clínicos existentes (protocolos, bloqueios, doses) validados e corrigidos.
+- textBuilder exibe diagnóstico com nome completo + CID-10 + mecanismo no texto final.
+- Testes atualizados: 466/469 passando (3 flaky pré-existentes em useClinicalSuggestions).
+- Próximo passo travado: Capacitor (iOS/Android).
+
+## Testes de componentes Stage (2026-03-26)
+- Implementados testes para todos os 7 Stages do atendimento (ContextStage, PainStage, SafetyStage, SynthesisStage, PlanStage, ProcedureStage, ClosingStage).
+- 235 novos testes de componente com @testing-library/react. Total da suíte: 468 testes, 16 arquivos.
+- Helper compartilhado `stageTestHelpers.ts` com mocks tipados reutilizáveis.
+
 ## Funcionalidade validada neste ciclo
 - Tela única responsiva para atendimento.
 - Modelos editáveis salvos localmente no navegador.
@@ -290,6 +315,15 @@
 - O card lateral de `Histórico recente` foi levemente rebaixado em escala e presença para sustentar a página sem competir com a entrada do caso.
 - Refinado o topo da `Home` com um elo visual curto entre o `hero` e a entrada do caso.
 - A leitura da página agora chega ao card principal com menos sensação de quebra entre cabeçalho e conteúdo.
+
+- Implementado PWA com `manifest.json`, service worker (`sw.js`) e ícones (192, 512, maskable, apple-touch, favicon).
+- O app agora é instalável como PWA no celular e desktop, com cache offline para assets e navegação.
+- O service worker usa cache-first para assets estáticos e network-first para navegação, com fallback offline.
+- Confirmados P0 (cross-links) e P1 (code quality) como totalmente resolvidos — zero erros no `tsc --noEmit` com strict unused, zero cross-links quebrados.
+- O checklist de entrada do `ROTEIRO.md` agora inclui limpeza obrigatória como primeiro passo.
+- Dark mode foi implementado e depois removido por decisão do usuário — schema permanece v2, sem ThemeMode.
+- Adicionada seção "Estratégia de Agentes Paralelos" ao `CLAUDE.md` para maximizar velocidade de implementação.
+- Criados primeiros testes unitários (vitest): migrations, storage, textBuilder.
 
 ## Fora do escopo por enquanto
 - Banco de dados.

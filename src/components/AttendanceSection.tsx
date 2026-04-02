@@ -1,6 +1,19 @@
-import { useState } from 'react';
-import { type AttendanceForm } from '../types';
-import { PreviewCard } from './PreviewCard';
+import { useState, useRef, useCallback } from 'react';
+import { type AttendanceForm, type SavedAttendance, type SectionKey } from '../types';
+import {
+  ContextStage,
+  PainStage,
+  SafetyStage,
+  SynthesisStage,
+  PlanStage,
+  ProcedureStage,
+  ClosingStage,
+} from './stages';
+import { ClinicalPathwayPanel } from './ClinicalPathwayPanel';
+import { PatientEvolutionPanel } from './PatientEvolutionPanel';
+import { AIChatPanel } from './AIChatPanel';
+import { AISettingsModal, loadAIConfig, type AIConfig } from './AISettingsModal';
+import { useClinicalSuggestions } from '../hooks/useClinicalSuggestions';
 
 interface AttendanceSectionProps {
   form: AttendanceForm;
@@ -17,6 +30,13 @@ interface AttendanceSectionProps {
   onCopy: () => void;
   onStartNewAttendance: () => void;
   onSetFinalText: (text: string) => void;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onNavigate?: (section: SectionKey, searchTerm?: string) => void;
+  historyItems?: SavedAttendance[];
+  onScoreChange?: (instrumentId: string, score: number, max: number, label: string) => void;
 }
 
 export function AttendanceSection({
@@ -31,9 +51,80 @@ export function AttendanceSection({
   onCopy,
   onStartNewAttendance,
   onSetFinalText,
+  onUndo,
+  onRedo,
+  canUndo,
+  canRedo,
+  onNavigate,
+  historyItems = [],
+  onScoreChange,
 }: AttendanceSectionProps) {
   const procedureBranchActive = form.careBranch === 'Procedimental';
+  const suggestions = useClinicalSuggestions(form);
   const [showPreview, setShowPreview] = useState(false);
+  const [showAIChat, setShowAIChat] = useState(false);
+  const [showAISettings, setShowAISettings] = useState(false);
+  const [aiConfig, setAIConfig] = useState<AIConfig>(loadAIConfig);
+  const [showSaved, setShowSaved] = useState(false);
+  const [lastSaved, setLastSaved] = useState<string>('');
+  const [collapsedStages, setCollapsedStages] = useState<Set<number>>(new Set());
+
+  function getStageProgress() {
+    const base = [
+      { label: 'Contexto', filled: Boolean(form.patientName.trim()) },
+      { label: 'Dor', filled: Boolean(form.chiefComplaint.trim() || form.painScore) },
+      { label: 'Segurança', filled: Boolean(form.redFlags.trim() || form.allergies.trim()) },
+      { label: 'Síntese', filled: Boolean(form.mainHypothesis.trim()) },
+      { label: 'Plano', filled: Boolean(form.careBranch || form.conduct.trim()) },
+    ];
+    if (procedureBranchActive) {
+      base.push({
+        label: 'Procedimento',
+        filled: Boolean(form.procedureTarget.trim() || form.procedureTechnique.trim()),
+      });
+    }
+    base.push({ label: 'Fechamento', filled: Boolean(form.finalStatus || form.dischargeGuidance.trim()) });
+    return base;
+  }
+
+  function toggleStageCollapse(stageIndex: number) {
+    setCollapsedStages((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(stageIndex)) {
+        newSet.delete(stageIndex);
+      } else {
+        newSet.add(stageIndex);
+      }
+      return newSet;
+    });
+  }
+
+  const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const handleFormChange = useCallback(() => {
+    setShowSaved(true);
+    setLastSaved(new Date().toLocaleTimeString('pt-BR'));
+    // Clear previous timer to avoid stale closures / memory leaks
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    autoSaveTimerRef.current = setTimeout(() => setShowSaved(false), 2000);
+  }, []);
+
+  function scrollToStage(index: number) {
+    const stageIds = [
+      'attendance-stage-context',
+      'attendance-stage-pain',
+      'attendance-stage-safety',
+      'attendance-stage-summary',
+      'attendance-stage-plan',
+      ...(procedureBranchActive ? ['attendance-stage-procedure'] : []),
+      'attendance-stage-closing',
+    ];
+    const el = document.getElementById(stageIds[index]);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  const stages = getStageProgress();
+  const filledCount = stages.filter(s => s.filled).length;
 
   return (
     <section className="attendance-single-col section-workspace">
@@ -54,19 +145,59 @@ export function AttendanceSection({
           <div className="attendance-action-right">
             <button
               type="button"
+              className={`ghost-button action-bar-btn ai-chat-toggle ${showAIChat ? 'active' : ''}`}
+              onClick={() => setShowAIChat(!showAIChat)}
+              aria-label={showAIChat ? 'Fechar assistente IA' : 'Abrir assistente IA'}
+              title="Assistente IA"
+            >
+              🤖 IA
+            </button>
+            <button
+              type="button"
               className={showPreview ? 'ghost-button action-bar-btn active' : 'ghost-button action-bar-btn'}
               onClick={() => { if (!showPreview) onRefreshPreview(); setShowPreview(!showPreview); }}
+              aria-label={showPreview ? 'Voltar para formulário' : 'Ver texto clínico'}
             >
               {showPreview ? 'Formulário' : 'Ver texto'}
             </button>
-            <button type="button" className="ghost-button action-bar-btn" onClick={onCopy}>
+            <button
+              type="button"
+              className="ghost-button action-bar-btn"
+              onClick={onUndo}
+              disabled={!canUndo}
+              title="Desfazer (Cmd/Ctrl+Z)"
+              aria-label="Desfazer (Cmd/Ctrl+Z)"
+            >
+              ↩ Desfazer
+            </button>
+            <button
+              type="button"
+              className="ghost-button action-bar-btn"
+              onClick={onRedo}
+              disabled={!canRedo}
+              title="Refazer (Cmd/Ctrl+Shift+Z)"
+              aria-label="Refazer (Cmd/Ctrl+Shift+Z)"
+            >
+              ↪ Refazer
+            </button>
+            <button type="button" className="ghost-button action-bar-btn" onClick={onCopy} aria-label="Copiar texto clínico">
               {copyFeedback || 'Copiar'}
+            </button>
+            <button
+              type="button"
+              className="ghost-button action-bar-btn"
+              onClick={() => { onRefreshPreview(); setTimeout(() => window.print(), 100); }}
+              title="Imprimir (Cmd/Ctrl+P)"
+              aria-label="Imprimir prontuário"
+            >
+              🖨 Imprimir
             </button>
             <button
               type="button"
               className="primary-button action-bar-btn"
               onClick={onSaveHistory}
               disabled={!form.patientName.trim()}
+              aria-label="Salvar atendimento"
             >
               Salvar
             </button>
@@ -76,336 +207,162 @@ export function AttendanceSection({
 
       {/* Preview mode */}
       {showPreview ? (
-        <article className="card preview-full-card">
+        <article className="card preview-full-card" role="main">
           <div className="preview-full-header">
             <h2>Texto do atendimento</h2>
             <div className="preview-full-actions">
-              <button type="button" className="ghost-button action-bar-btn" onClick={onRefreshPreview}>
+              <button type="button" className="ghost-button action-bar-btn" onClick={onRefreshPreview} aria-label="Atualizar texto clínico">
                 Atualizar
               </button>
               <button
                 type="button"
                 className="ghost-button caution-button action-bar-btn"
                 onClick={onStartNewAttendance}
+                aria-label="Iniciar novo atendimento"
               >
                 Novo atendimento
               </button>
             </div>
           </div>
-          {statusMessage ? <p className="status-note">{statusMessage}</p> : null}
+          {statusMessage ? <p className="status-note" role="status" aria-live="polite">{statusMessage}</p> : null}
           <textarea
             className="final-textarea"
             rows={28}
             value={finalText}
             onChange={(event) => onSetFinalText(event.target.value)}
             placeholder="Preencha o formulário para gerar o texto clínico..."
+            aria-label="Texto clínico do atendimento"
           />
         </article>
       ) : (
-      <article className="card main-form-card">
+      <>
+            <div className="form-progress">
+        <div className="form-progress-bar" role="progressbar" aria-label="Progresso de preenchimento do atendimento" aria-valuenow={filledCount} aria-valuemin={0} aria-valuemax={stages.length}>
+          {stages.map((stage, i) => (
+            <button
+              key={i}
+              className={`form-progress-step ${stage.filled ? 'filled' : ''}`}
+              onClick={() => scrollToStage(i)}
+              aria-label={`${stage.label}${stage.filled ? ' (preenchido)' : ''}`}
+              type="button"
+            >
+              <div className="form-progress-dot" aria-hidden="true" />
+              <span className="form-progress-label">{stage.label}</span>
+            </button>
+          ))}
+        </div>
+        <span className="form-progress-count" aria-live="polite">{filledCount}/{stages.length}</span>
+        {showSaved && <span className="auto-save-indicator" role="status" aria-live="polite">Salvo automaticamente às {lastSaved}</span>}
+      </div>
+
+      {form.patientName.trim() && (
+        <div className="patient-context-bar" role="status">
+          <span className="ctx-name">{form.patientName.trim()}</span>
+          {form.painScore && <span className="ctx-chip ctx-nrs">NRS {form.painScore}</span>}
+          {form.allergies?.trim() && <span className="ctx-chip ctx-allergy">Alergias: {form.allergies.trim().slice(0, 40)}</span>}
+          {form.mainHypothesis?.trim() && <span className="ctx-chip ctx-hypothesis">{form.mainHypothesis.trim().slice(0, 50)}</span>}
+          {form.careBranch && <span className="ctx-chip ctx-branch">{form.careBranch}</span>}
+        </div>
+      )}
+
+      <article className="card main-form-card" role="main">
         <div className="form-grid form-grid-stages">
-            <section id="attendance-stage-context" className="form-section form-stage stage-context field-span-2">
-              <div className="form-stage-headline">
-                <span className="form-stage-index">1</span>
-                <div className="form-section-head form-section-head-copy">
-                  <p className="form-section-kicker">Contexto</p>
-                  <h3>Contexto da visita</h3>
-                </div>
-              </div>
+          {historyItems.length > 0 && form.patientName.trim() && (
+            <PatientEvolutionPanel
+              historyItems={historyItems}
+              patientName={form.patientName.trim()}
+            />
+          )}
 
-              <div className="context-grid context-grid-expanded">
-                <label className="field grid-span-full">
-                  <span>Paciente</span>
-                  <input
-                    type="text"
-                    placeholder="Nome do paciente"
-                    value={form.patientName}
-                    onChange={(event) => onUpdateForm('patientName', event.target.value)}
-                  />
-                </label>
+          <ContextStage
+            form={form}
+            updateForm={onUpdateForm}
+            collapsed={collapsedStages.has(0)}
+            onToggleCollapse={() => {
+              toggleStageCollapse(0);
+              handleFormChange();
+            }}
+            onFormChange={handleFormChange}
+          />
 
-                <label className="field">
-                  <span>Nascimento</span>
-                  <input
-                    type="date"
-                    value={form.patientBirthDate}
-                    onChange={(event) => onUpdateForm('patientBirthDate', event.target.value)}
-                  />
-                </label>
+          <PainStage
+            form={form}
+            updateForm={onUpdateForm}
+            updateScaleField={onUpdateScaleField}
+            collapsed={collapsedStages.has(1)}
+            onToggleCollapse={() => {
+              toggleStageCollapse(1);
+              handleFormChange();
+            }}
+            onFormChange={handleFormChange}
+          />
 
-                <label className="field">
-                  <span>Contato</span>
-                  <input
-                    type="text"
-                    placeholder="Telefone ou referência"
-                    value={form.patientContact}
-                    onChange={(event) => onUpdateForm('patientContact', event.target.value)}
-                  />
-                </label>
+          <SafetyStage
+            form={form}
+            updateForm={onUpdateForm}
+            collapsed={collapsedStages.has(2)}
+            onToggleCollapse={() => {
+              toggleStageCollapse(2);
+              handleFormChange();
+            }}
+            onFormChange={handleFormChange}
+          />
 
-                <label className="field">
-                  <span>Data</span>
-                  <input
-                    type="date"
-                    value={form.appointmentDate}
-                    onChange={(event) => onUpdateForm('appointmentDate', event.target.value)}
-                  />
-                </label>
+          <SynthesisStage
+            form={form}
+            updateForm={onUpdateForm}
+            collapsed={collapsedStages.has(3)}
+            onToggleCollapse={() => {
+              toggleStageCollapse(3);
+              handleFormChange();
+            }}
+            onFormChange={handleFormChange}
+          />
 
-                <label className="field">
-                  <span>Hora da visita</span>
-                  <input
-                    type="time"
-                    value={form.visitTime}
-                    onChange={(event) => onUpdateForm('visitTime', event.target.value)}
-                  />
-                </label>
+          <ClinicalPathwayPanel
+            suggestions={suggestions}
+            onNavigate={onNavigate}
+            diagnosis={form.diagnosis}
+            form={form}
+            onApplyToForm={onUpdateForm}
+            onScoreChange={onScoreChange}
+          />
 
-                <label className="field">
-                  <span>Tipo de visita</span>
-                  <select
-                    value={form.visitType}
-                    onChange={(event) => onUpdateForm('visitType', event.target.value)}
-                  >
-                    <option value="">Selecione</option>
-                    <option value="Primeira consulta">Primeira consulta</option>
-                    <option value="Retorno">Retorno</option>
-                    <option value="Intercorrência">Intercorrência</option>
-                  </select>
-                </label>
+          <PlanStage
+            form={form}
+            updateForm={onUpdateForm}
+            collapsed={collapsedStages.has(4)}
+            onToggleCollapse={() => {
+              toggleStageCollapse(4);
+              handleFormChange();
+            }}
+            onFormChange={handleFormChange}
+          />
 
-                <label className="field">
-                  <span>Profissional</span>
-                  <input
-                    type="text"
-                    placeholder="Ex: Dra. Maria Silva"
-                    value={form.professionalName}
-                    onChange={(event) => onUpdateForm('professionalName', event.target.value)}
-                  />
-                </label>
-              </div>
-            </section>
+          {procedureBranchActive && (
+            <ProcedureStage
+              form={form}
+              updateForm={onUpdateForm}
+              collapsed={collapsedStages.has(5)}
+              onToggleCollapse={() => {
+                toggleStageCollapse(5);
+                handleFormChange();
+              }}
+              onFormChange={handleFormChange}
+            />
+          )}
 
-            <section id="attendance-stage-pain" className="form-section form-stage stage-pain field-span-2">
-              <div className="form-stage-headline">
-                <span className="form-stage-index">2</span>
-                <div className="form-section-head form-section-head-copy">
-                  <p className="form-section-kicker">Dor atual</p>
-                  <h3>Dor e impacto funcional</h3>
-                </div>
-              </div>
-
-              <div className="score-grid">
-                <label className="field grid-span-full">
-                  <span>Queixa principal</span>
-                  <input
-                    type="text"
-                    placeholder="Ex: lombalgia com irradiação para membro inferior"
-                    value={form.chiefComplaint}
-                    onChange={(event) => onUpdateForm('chiefComplaint', event.target.value)}
-                  />
-                </label>
-
-                <label className="field">
-                  <span>Duração da dor</span>
-                  <select
-                    value={form.painDuration}
-                    onChange={(event) => onUpdateForm('painDuration', event.target.value)}
-                  >
-                    <option value="">Selecione</option>
-                    <option value="Horas a dias">Horas a dias</option>
-                    <option value="Até 6 semanas">Até 6 semanas</option>
-                    <option value="6 a 12 semanas">6 a 12 semanas</option>
-                    <option value="Mais de 3 meses">Mais de 3 meses</option>
-                  </select>
-                </label>
-
-                <label className="field">
-                  <span>Classificação temporal da dor</span>
-                  <select
-                    value={form.painTemporalClassification}
-                    onChange={(event) => onUpdateForm('painTemporalClassification', event.target.value)}
-                  >
-                    <option value="">Selecione</option>
-                    <option value="Aguda">Aguda</option>
-                    <option value="Subaguda">Subaguda</option>
-                    <option value="Crônica">Crônica</option>
-                    <option value="Agudização de dor crônica">Agudização de dor crônica</option>
-                  </select>
-                </label>
-
-                <label className="field">
-                  <span>Localização principal da dor</span>
-                  <input
-                    type="text"
-                    placeholder="Ex: lombar, cervical, joelho direito, ombro esquerdo"
-                    value={form.painPrimaryLocation}
-                    onChange={(event) => onUpdateForm('painPrimaryLocation', event.target.value)}
-                  />
-                </label>
-
-                <label className="field score-field">
-                  <span>NRS atual</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="1"
-                    placeholder="0 a 10"
-                    value={form.painScore}
-                    onChange={(event) => onUpdateScaleField('painScore', event.target.value)}
-                  />
-                </label>
-
-                <label className="field score-field">
-                  <span>PEG dor média</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="1"
-                    placeholder="0 a 10"
-                    value={form.pegPainAverage}
-                    onChange={(event) => onUpdateScaleField('pegPainAverage', event.target.value)}
-                  />
-                </label>
-
-                <label className="field score-field">
-                  <span>PEG prazer</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="1"
-                    placeholder="0 a 10"
-                    value={form.pegEnjoyment}
-                    onChange={(event) => onUpdateScaleField('pegEnjoyment', event.target.value)}
-                  />
-                </label>
-
-                <label className="field score-field">
-                  <span>PEG atividade</span>
-                  <input
-                    type="number"
-                    min="0"
-                    max="10"
-                    step="1"
-                    placeholder="0 a 10"
-                    value={form.pegGeneralActivity}
-                    onChange={(event) => onUpdateScaleField('pegGeneralActivity', event.target.value)}
-                  />
-                </label>
-
-                <label className="field grid-span-full">
-                  <span>Fatores de piora / alívio</span>
-                  <input
-                    type="text"
-                    placeholder="Ex: piora ao sentar, melhora com repouso e calor local"
-                    value={form.painTriggerRelief}
-                    onChange={(event) => onUpdateForm('painTriggerRelief', event.target.value)}
-                  />
-                </label>
-
-                <label className="field field-span-2">
-                  <span>Caráter da dor</span>
-                  <input
-                    type="text"
-                    placeholder="Ex: queimação, pontada, pressão, choque, peso"
-                    value={form.painCharacter}
-                    onChange={(event) => onUpdateForm('painCharacter', event.target.value)}
-                  />
-                </label>
-
-                <label className="field field-span-2">
-                  <span>Irradiação da dor</span>
-                  <input
-                    type="text"
-                    placeholder="Ex: para glúteo direito, perna esquerda, braço, occipital"
-                    value={form.painRadiation}
-                    onChange={(event) => onUpdateForm('painRadiation', event.target.value)}
-                  />
-                </label>
-
-                <label className="field field-span-2">
-                  <span>Padrão temporal da dor</span>
-                  <select
-                    value={form.painPattern}
-                    onChange={(event) => onUpdateForm('painPattern', event.target.value)}
-                  >
-                    <option value="">Selecione</option>
-                    <option value="Contínua">Contínua</option>
-                    <option value="Intermitente">Intermitente</option>
-                    <option value="Em crises">Em crises</option>
-                    <option value="Flutuante">Flutuante</option>
-                  </select>
-                </label>
-
-                <label className="field field-span-2">
-                  <span>Início do quadro</span>
-                  <select
-                    value={form.painOnset}
-                    onChange={(event) => onUpdateForm('painOnset', event.target.value)}
-                  >
-                    <option value="">Selecione</option>
-                    <option value="Súbito">Súbito</option>
-                    <option value="Progressivo">Progressivo</option>
-                    <option value="Após esforço ou trauma">Após esforço ou trauma</option>
-                    <option value="Após procedimento ou cirurgia">Após procedimento ou cirurgia</option>
-                  </select>
-                </label>
-
-                <label className="field grid-span-full">
-                  <span>História clínica</span>
-                  <textarea
-                    rows={4}
-                    placeholder="Resumo objetivo do quadro atual"
-                    value={form.currentHistory}
-                    onChange={(event) => onUpdateForm('currentHistory', event.target.value)}
-                  />
-                </label>
-
-                <fieldset className="field segmented-field grid-span-full">
-                  <legend>Exame físico</legend>
-                  <div className="segmented-control">
-                    <button
-                      className={form.examMode === 'normal' ? 'segment active' : 'segment'}
-                      type="button"
-                      onClick={() => onUpdateForm('examMode', 'normal')}
-                    >
-                      Normal
-                    </button>
-                    <button
-                      className={form.examMode === 'alterado' ? 'segment active' : 'segment'}
-                      type="button"
-                      onClick={() => onUpdateForm('examMode', 'alterado')}
-                    >
-                      Alterado
-                    </button>
-                  </div>
-                </fieldset>
-
-                <label className="field grid-span-full">
-                  <span>Detalhes adicionais do exame</span>
-                  <textarea
-                    rows={3}
-                    placeholder="Achados específicos que devem complementar o modelo"
-                    value={form.examDetails}
-                    onChange={(event) => onUpdateForm('examDetails', event.target.value)}
-                  />
-                </label>
-              </div>
-            </section>
-
-            <SafetySection form={form} onUpdateForm={onUpdateForm} />
-            <SummarySection form={form} onUpdateForm={onUpdateForm} />
-            <PlanSection form={form} onUpdateForm={onUpdateForm} procedureBranchActive={procedureBranchActive} />
-
-            {procedureBranchActive ? (
-              <ProcedureSection form={form} onUpdateForm={onUpdateForm} />
-            ) : null}
-
-            <ClosingSection form={form} onUpdateForm={onUpdateForm} procedureBranchActive={procedureBranchActive} />
-            <TimelineSection form={form} onUpdateForm={onUpdateForm} />
+          <ClosingStage
+            form={form}
+            updateForm={onUpdateForm}
+            procedureBranchActive={procedureBranchActive}
+            collapsed={collapsedStages.has(6)}
+            onToggleCollapse={() => {
+              toggleStageCollapse(6);
+              handleFormChange();
+            }}
+            onFormChange={handleFormChange}
+          />
 
             <label className="field field-span-2">
               <span>Observações</span>
@@ -413,849 +370,32 @@ export function AttendanceSection({
                 rows={3}
                 placeholder="Orientações adicionais, retorno, observações livres"
                 value={form.notes}
-                onChange={(event) => onUpdateForm('notes', event.target.value)}
+                onChange={(event) => { onUpdateForm('notes', event.target.value); handleFormChange(); }}
+                aria-label="Observações adicionais do atendimento"
               />
+              <div className="textarea-char-count">{form.notes.length} caracteres</div>
             </label>
           </div>
         </article>
+      </>
       )}
-    </section>
-  );
-}
 
-// Safety Section Component
-function SafetySection({
-  form,
-  onUpdateForm,
-}: {
-  form: AttendanceForm;
-  onUpdateForm: <K extends keyof AttendanceForm>(field: K, value: AttendanceForm[K]) => void;
-}) {
-  return (
-    <section id="attendance-stage-safety" className="form-section form-stage stage-safety field-span-2">
-      <div className="form-stage-headline">
-        <span className="form-stage-index">3</span>
-        <div className="form-section-head form-section-head-copy">
-          <p className="form-section-kicker">Segurança</p>
-          <h3>Segurança clínica</h3>
-        </div>
-      </div>
+      {/* AI Chat Panel */}
+      <AIChatPanel
+        form={form}
+        historyItems={historyItems}
+        isOpen={showAIChat}
+        onClose={() => setShowAIChat(false)}
+        onOpenSettings={() => { setShowAIChat(false); setShowAISettings(true); }}
+      />
 
-      <div className="safety-groups">
-        <section className="safety-cluster">
-          <div className="safety-cluster-head">
-            <p className="cluster-kicker">Alertas</p>
-            <h4>Red flags e sinais maiores</h4>
-          </div>
-          <div className="safety-grid">
-            <label className="field grid-span-full">
-              <span>Red flags</span>
-              <textarea
-                rows={3}
-                placeholder="Ex: febre, perda ponderal, déficit motor, disfunção esfincteriana"
-                value={form.redFlags}
-                onChange={(event) => onUpdateForm('redFlags', event.target.value)}
-              />
-            </label>
-
-            <label className="field">
-              <span>Instabilidade clínica</span>
-              <select
-                value={form.clinicalInstabilityStatus}
-                onChange={(event) => onUpdateForm('clinicalInstabilityStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Ausente">Ausente</option>
-                <option value="Suspeita">Suspeita</option>
-                <option value="Presente">Presente</option>
-                <option value="Em avaliação">Em avaliação</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Déficit neurológico novo</span>
-              <select
-                value={form.newNeurologicalDeficitStatus}
-                onChange={(event) => onUpdateForm('newNeurologicalDeficitStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Ausente">Ausente</option>
-                <option value="Suspeita">Suspeita</option>
-                <option value="Presente">Presente</option>
-                <option value="Em avaliação">Em avaliação</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Perda ponderal inexplicada</span>
-              <select
-                value={form.unexplainedWeightLossStatus}
-                onChange={(event) => onUpdateForm('unexplainedWeightLossStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Ausente">Ausente</option>
-                <option value="Suspeita">Suspeita</option>
-                <option value="Presente">Presente</option>
-                <option value="Em avaliação">Em avaliação</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Disfunção esfincteriana</span>
-              <select
-                value={form.sphincterDysfunctionStatus}
-                onChange={(event) => onUpdateForm('sphincterDysfunctionStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Ausente">Ausente</option>
-                <option value="Suspeita">Suspeita</option>
-                <option value="Presente">Presente</option>
-                <option value="Em avaliação">Em avaliação</option>
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section className="safety-cluster">
-          <div className="safety-cluster-head">
-            <p className="cluster-kicker">Riscos sistêmicos</p>
-            <h4>Condições que elevam o risco</h4>
-          </div>
-          <div className="safety-grid">
-            <label className="field">
-              <span>Anticoagulante</span>
-              <select
-                value={form.anticoagulantStatus}
-                onChange={(event) => onUpdateForm('anticoagulantStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Infecção</span>
-              <select
-                value={form.infectionStatus}
-                onChange={(event) => onUpdateForm('infectionStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Ausente">Ausente</option>
-                <option value="Suspeita">Suspeita</option>
-                <option value="Confirmada">Confirmada</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Gestação</span>
-              <select
-                value={form.pregnancyStatus}
-                onChange={(event) => onUpdateForm('pregnancyStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field grid-span-full">
-              <span>Comorbidade relevante</span>
-              <textarea
-                rows={2}
-                placeholder="Ex: insuficiência cardíaca, doença renal, diabetes"
-                value={form.relevantComorbidity}
-                onChange={(event) => onUpdateForm('relevantComorbidity', event.target.value)}
-              />
-            </label>
-
-            <label className="field">
-              <span>História oncológica ativa</span>
-              <select
-                value={form.activeCancerHistoryStatus}
-                onChange={(event) => onUpdateForm('activeCancerHistoryStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Ausente">Ausente</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Imunossupressão relevante</span>
-              <select
-                value={form.relevantImmunosuppressionStatus}
-                onChange={(event) => onUpdateForm('relevantImmunosuppressionStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Ausente">Ausente</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <section className="safety-cluster">
-          <div className="safety-cluster-head">
-            <p className="cluster-kicker">Sinais locais</p>
-            <h4>Sinais inflamatórios e infecciosos no sítio</h4>
-          </div>
-          <div className="safety-grid">
-            <label className="field">
-              <span>Febre atual</span>
-              <select
-                value={form.currentFeverStatus}
-                onChange={(event) => onUpdateForm('currentFeverStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Calafrios atuais</span>
-              <select
-                value={form.currentChillsStatus}
-                onChange={(event) => onUpdateForm('currentChillsStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Infecção local no sítio</span>
-              <select
-                value={form.localSiteInfectionStatus}
-                onChange={(event) => onUpdateForm('localSiteInfectionStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Suspeita">Suspeita</option>
-                <option value="Confirmada">Confirmada</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Secreção local</span>
-              <select
-                value={form.localSecretionStatus}
-                onChange={(event) => onUpdateForm('localSecretionStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Hiperemia local</span>
-              <select
-                value={form.localHyperemiaStatus}
-                onChange={(event) => onUpdateForm('localHyperemiaStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Edema local</span>
-              <select
-                value={form.localEdemaStatus}
-                onChange={(event) => onUpdateForm('localEdemaStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Calor local</span>
-              <select
-                value={form.localHeatStatus}
-                onChange={(event) => onUpdateForm('localHeatStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Dor local à palpação</span>
-              <select
-                value={form.localTendernessStatus}
-                onChange={(event) => onUpdateForm('localTendernessStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Limitação funcional por dor local</span>
-              <select
-                value={form.localPainFunctionalLimitationStatus}
-                onChange={(event) => onUpdateForm('localPainFunctionalLimitationStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Exposição recente a procedimento no local</span>
-              <select
-                value={form.recentLocalProcedureExposureStatus}
-                onChange={(event) => onUpdateForm('recentLocalProcedureExposureStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field">
-              <span>Trauma local recente</span>
-              <select
-                value={form.recentLocalTraumaStatus}
-                onChange={(event) => onUpdateForm('recentLocalTraumaStatus', event.target.value)}
-              >
-                <option value="">Selecione</option>
-                <option value="Não">Não</option>
-                <option value="Sim">Sim</option>
-              </select>
-            </label>
-
-            <label className="field grid-span-full">
-              <span>Alergias</span>
-              <textarea
-                rows={2}
-                placeholder="Medicações, materiais ou outros"
-                value={form.allergies}
-                onChange={(event) => onUpdateForm('allergies', event.target.value)}
-              />
-            </label>
-          </div>
-        </section>
-
-        <section className="safety-cluster">
-          <div className="safety-cluster-head">
-            <p className="cluster-kicker">Contexto complementar</p>
-            <h4>Situações que requerem cautela extra</h4>
-          </div>
-          <div className="safety-grid">
-            <label className="field grid-span-full">
-              <span>Contexto de risco</span>
-              <textarea
-                rows={2}
-                placeholder="Ex: imobilização prolongada, procedimento recente, estado geral comprometido"
-                value={form.riskContext}
-                onChange={(event) => onUpdateForm('riskContext', event.target.value)}
-              />
-            </label>
-
-            <label className="field grid-span-full">
-              <span>Déficit basal</span>
-              <textarea
-                rows={2}
-                placeholder="Limitações prévias relevantes para o caso atual"
-                value={form.baselineDeficit}
-                onChange={(event) => onUpdateForm('baselineDeficit', event.target.value)}
-              />
-            </label>
-          </div>
-        </section>
-      </div>
-    </section>
-  );
-}
-
-// Summary Section Component
-function SummarySection({
-  form,
-  onUpdateForm,
-}: {
-  form: AttendanceForm;
-  onUpdateForm: <K extends keyof AttendanceForm>(field: K, value: AttendanceForm[K]) => void;
-}) {
-  return (
-    <section id="attendance-stage-summary" className="form-section form-stage stage-summary field-span-2">
-      <div className="form-stage-headline">
-        <span className="form-stage-index">4</span>
-        <div className="form-section-head form-section-head-copy">
-          <p className="form-section-kicker">Síntese</p>
-          <h3>Síntese clínica</h3>
-        </div>
-      </div>
-
-      <div className="summary-grid">
-        <label className="field grid-span-full">
-          <span>Hipótese principal</span>
-          <textarea
-            rows={3}
-            placeholder="Ex: lombalgia de origem mecânica com componente nociceptivo, síndrome do piriforme"
-            value={form.mainHypothesis}
-            onChange={(event) => onUpdateForm('mainHypothesis', event.target.value)}
-          />
-        </label>
-
-        <label className="field grid-span-full">
-          <span>Síndrome ou região-alvo</span>
-          <input
-            type="text"
-            placeholder="Ex: coluna lombar, ombro, joelho"
-            value={form.syndromeOrTargetRegion}
-            onChange={(event) => onUpdateForm('syndromeOrTargetRegion', event.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Caminho clínico inicial</span>
-          <select
-            value={form.initialClinicalPath}
-            onChange={(event) => onUpdateForm('initialClinicalPath', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Conservador">Conservador</option>
-            <option value="Procedimental">Procedimental</option>
-            <option value="Misto">Misto</option>
-          </select>
-        </label>
-
-        <label className="field grid-span-full">
-          <span>Meta funcional</span>
-          <textarea
-            rows={3}
-            placeholder="Ex: retorno ao trabalho, redução da dor em repouso, melhora da mobilidade"
-            value={form.functionalGoal}
-            onChange={(event) => onUpdateForm('functionalGoal', event.target.value)}
-          />
-        </label>
-      </div>
-    </section>
-  );
-}
-
-// Plan Section Component
-function PlanSection({
-  form,
-  onUpdateForm,
-  procedureBranchActive,
-}: {
-  form: AttendanceForm;
-  onUpdateForm: <K extends keyof AttendanceForm>(field: K, value: AttendanceForm[K]) => void;
-  procedureBranchActive: boolean;
-}) {
-  return (
-    <section id="attendance-stage-plan" className="form-section form-stage stage-plan field-span-2">
-      <div className="form-stage-headline">
-        <span className="form-stage-index">5</span>
-        <div className="form-section-head form-section-head-copy">
-          <p className="form-section-kicker">Plano</p>
-          <h3>Plano terapêutico</h3>
-        </div>
-      </div>
-
-      <div className="plan-grid">
-        <label className="field">
-          <span>Ramo terapêutico</span>
-          <select
-            value={form.careBranch}
-            onChange={(event) => onUpdateForm('careBranch', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Conservador">Conservador</option>
-            <option value="Procedimental">Procedimental</option>
-          </select>
-        </label>
-
-        <label className="field grid-span-full">
-          <span>Conduta principal</span>
-          <textarea
-            rows={4}
-            placeholder="Deixe em branco para usar o modelo padrão. Ou customize conforme necessário."
-            value={form.conduct}
-            onChange={(event) => onUpdateForm('conduct', event.target.value)}
-          />
-        </label>
-
-        <label className="field grid-span-full">
-          <span>Próximos passos</span>
-          <textarea
-            rows={3}
-            placeholder="Ex: retorno, ajuste terapêutico, reavaliação, solicitação de exame"
-            value={form.nextSteps}
-            onChange={(event) => onUpdateForm('nextSteps', event.target.value)}
-          />
-        </label>
-
-        {form.careBranch === 'Procedimental' && (
-          <label className="field grid-span-full">
-            <span>Fatores adicionais quando houver procedimento</span>
-            <textarea
-              rows={2}
-              placeholder="Critérios, considerações especiais ou contraindicações"
-              value={form.procedureAdditionalFactors}
-              onChange={(event) => onUpdateForm('procedureAdditionalFactors', event.target.value)}
-            />
-          </label>
-        )}
-      </div>
-    </section>
-  );
-}
-
-// Procedure Section Component
-function ProcedureSection({
-  form,
-  onUpdateForm,
-}: {
-  form: AttendanceForm;
-  onUpdateForm: <K extends keyof AttendanceForm>(field: K, value: AttendanceForm[K]) => void;
-}) {
-  return (
-    <section id="attendance-stage-procedure" className="form-section form-stage stage-procedure field-span-2">
-      <div className="form-stage-headline">
-        <span className="form-stage-index">6</span>
-        <div className="form-section-head form-section-head-copy">
-          <p className="form-section-kicker">Procedimento</p>
-          <h3>Ramo procedimental</h3>
-        </div>
-      </div>
-
-      <div className="procedure-grid">
-        <label className="field">
-          <span>Alvo do procedimento</span>
-          <input
-            type="text"
-            placeholder="Ex: faceta lombar, epidural caudal, ponto gatilho"
-            value={form.procedureTarget}
-            onChange={(event) => onUpdateForm('procedureTarget', event.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Lateralidade</span>
-          <select
-            value={form.procedureSide}
-            onChange={(event) => onUpdateForm('procedureSide', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Direita">Direita</option>
-            <option value="Esquerda">Esquerda</option>
-            <option value="Bilateral">Bilateral</option>
-            <option value="Linha média">Linha média</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Checklist pré-procedimento</span>
-          <select
-            value={form.procedureChecklistStatus}
-            onChange={(event) => onUpdateForm('procedureChecklistStatus', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Pendente">Pendente</option>
-            <option value="Conferido">Conferido</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Técnica selecionada</span>
-          <input
-            type="text"
-            placeholder="Ex: infiltração facetária, epidural interlaminar, gatilho"
-            value={form.procedureTechnique}
-            onChange={(event) => onUpdateForm('procedureTechnique', event.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Solução / diluição</span>
-          <input
-            type="text"
-            placeholder="Ex: lidocaína 1% + dexametasona, SF 0,9% 5 ml"
-            value={form.procedureSolutionDilution}
-            onChange={(event) => onUpdateForm('procedureSolutionDilution', event.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Volume</span>
-          <input
-            type="text"
-            placeholder="Ex: 3 ml, 5 ml, 10 ml"
-            value={form.procedureVolume}
-            onChange={(event) => onUpdateForm('procedureVolume', event.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Resposta imediata</span>
-          <input
-            type="text"
-            placeholder="Ex: alívio parcial, melhora importante, sem resposta imediata"
-            value={form.procedureImmediateResponse}
-            onChange={(event) => onUpdateForm('procedureImmediateResponse', event.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Intercorrências</span>
-          <input
-            type="text"
-            placeholder="Ex: sem intercorrências, vasovagal leve, dor transitória"
-            value={form.procedureIntercurrences}
-            onChange={(event) => onUpdateForm('procedureIntercurrences', event.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Documentação mínima procedimental</span>
-          <select
-            value={form.procedureMinimumDocumentationStatus}
-            onChange={(event) => onUpdateForm('procedureMinimumDocumentationStatus', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Pendente">Pendente</option>
-            <option value="Conferido">Conferido</option>
-          </select>
-        </label>
-      </div>
-    </section>
-  );
-}
-
-// Closing Section Component
-function ClosingSection({
-  form,
-  onUpdateForm,
-  procedureBranchActive,
-}: {
-  form: AttendanceForm;
-  onUpdateForm: <K extends keyof AttendanceForm>(field: K, value: AttendanceForm[K]) => void;
-  procedureBranchActive: boolean;
-}) {
-  return (
-    <section id="attendance-stage-closing" className="form-section form-stage stage-closing field-span-2">
-      <div className="form-stage-headline">
-        <span className="form-stage-index">7</span>
-        <div className="form-section-head form-section-head-copy">
-          <p className="form-section-kicker">Encerramento</p>
-          <h3>Alta / encerramento</h3>
-        </div>
-      </div>
-
-      <div className="closing-grid">
-        {procedureBranchActive ? (
-          <label className="field">
-            <span>Checklist de alta procedimental</span>
-            <select
-              value={form.procedureDischargeChecklistStatus}
-              onChange={(event) => onUpdateForm('procedureDischargeChecklistStatus', event.target.value)}
-            >
-              <option value="">Selecione</option>
-              <option value="Pendente">Pendente</option>
-              <option value="Conferido">Conferido</option>
-            </select>
-          </label>
-        ) : null}
-
-        <label className="field">
-          <span>Registro mínimo da visita</span>
-          <select
-            value={form.visitMinimumRecordStatus}
-            onChange={(event) => onUpdateForm('visitMinimumRecordStatus', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Pendente">Pendente</option>
-            <option value="Conferido">Conferido</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Status final</span>
-          <select
-            value={form.finalStatus}
-            onChange={(event) => onUpdateForm('finalStatus', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Alta com orientações">Alta com orientações</option>
-            <option value="Em acompanhamento">Em acompanhamento</option>
-            <option value="Retorno programado">Retorno programado</option>
-            <option value="Encaminhado">Encaminhado</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Orientações</span>
-          <textarea
-            rows={3}
-            placeholder="Ex: repouso relativo, sinais de alerta, retorno em X dias"
-            value={form.dischargeGuidance}
-            onChange={(event) => onUpdateForm('dischargeGuidance', event.target.value)}
-          />
-        </label>
-      </div>
-    </section>
-  );
-}
-
-// Timeline Section Component
-function TimelineSection({
-  form,
-  onUpdateForm,
-}: {
-  form: AttendanceForm;
-  onUpdateForm: <K extends keyof AttendanceForm>(field: K, value: AttendanceForm[K]) => void;
-}) {
-  return (
-    <section id="attendance-stage-timeline" className="form-section form-stage stage-timeline field-span-2">
-      <div className="form-stage-headline">
-        <span className="form-stage-index">8</span>
-        <div className="form-section-head form-section-head-copy">
-          <p className="form-section-kicker">Linha do tempo</p>
-          <h3>Linha do tempo básica</h3>
-        </div>
-      </div>
-
-      <div className="timeline-grid">
-        <label className="field grid-span-full">
-          <span>Resumo de evolução livre</span>
-          <textarea
-            rows={3}
-            placeholder="Ex: melhora progressiva com ganho funcional parcial desde o último ajuste"
-            value={form.evolutionSummary}
-            onChange={(event) => onUpdateForm('evolutionSummary', event.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Data da última visita</span>
-          <input
-            type="date"
-            value={form.previousVisitDate}
-            onChange={(event) => onUpdateForm('previousVisitDate', event.target.value)}
-          />
-        </label>
-
-        <label className="field">
-          <span>Intervalo desde a última visita</span>
-          <select
-            value={form.previousVisitInterval}
-            onChange={(event) => onUpdateForm('previousVisitInterval', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Até 7 dias">Até 7 dias</option>
-            <option value="8 a 30 dias">8 a 30 dias</option>
-            <option value="1 a 3 meses">1 a 3 meses</option>
-            <option value="Mais de 3 meses">Mais de 3 meses</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Sequência no acompanhamento</span>
-          <select
-            value={form.visitSequence}
-            onChange={(event) => onUpdateForm('visitSequence', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Primeira visita">Primeira visita</option>
-            <option value="2ª visita">2ª visita</option>
-            <option value="3ª visita">3ª visita</option>
-            <option value="4ª visita ou mais">4ª visita ou mais</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Comparação com visita anterior</span>
-          <select
-            value={form.previousVisitComparison}
-            onChange={(event) => onUpdateForm('previousVisitComparison', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Primeira visita">Primeira visita</option>
-            <option value="Melhorou">Melhorou</option>
-            <option value="Sem mudança relevante">Sem mudança relevante</option>
-            <option value="Piorou">Piorou</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Evolução global do quadro</span>
-          <select
-            value={form.caseEvolution}
-            onChange={(event) => onUpdateForm('caseEvolution', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Favorável">Favorável</option>
-            <option value="Estável">Estável</option>
-            <option value="Desfavorável">Desfavorável</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Resposta ao plano anterior</span>
-          <select
-            value={form.priorPlanResponse}
-            onChange={(event) => onUpdateForm('priorPlanResponse', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Boa resposta">Boa resposta</option>
-            <option value="Resposta parcial">Resposta parcial</option>
-            <option value="Sem resposta relevante">Sem resposta relevante</option>
-            <option value="Intolerância ou piora">Intolerância ou piora</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Adesão ao plano anterior</span>
-          <select
-            value={form.priorPlanAdherence}
-            onChange={(event) => onUpdateForm('priorPlanAdherence', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Adequada">Adequada</option>
-            <option value="Parcial">Parcial</option>
-            <option value="Baixa ou ausente">Baixa ou ausente</option>
-            <option value="Não se aplica">Não se aplica</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Evolução da dor desde a última visita</span>
-          <select
-            value={form.painEvolutionSinceLastVisit}
-            onChange={(event) => onUpdateForm('painEvolutionSinceLastVisit', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Dor menor">Dor menor</option>
-            <option value="Dor estável">Dor estável</option>
-            <option value="Dor maior">Dor maior</option>
-          </select>
-        </label>
-
-        <label className="field">
-          <span>Evolução funcional desde a última visita</span>
-          <select
-            value={form.functionalEvolutionSinceLastVisit}
-            onChange={(event) => onUpdateForm('functionalEvolutionSinceLastVisit', event.target.value)}
-          >
-            <option value="">Selecione</option>
-            <option value="Funciona melhor">Funciona melhor</option>
-            <option value="Sem mudança funcional relevante">Sem mudança funcional relevante</option>
-            <option value="Funciona pior">Funciona pior</option>
-          </select>
-        </label>
-      </div>
+      {/* AI Settings Modal */}
+      <AISettingsModal
+        isOpen={showAISettings}
+        onClose={() => setShowAISettings(false)}
+        onSave={(cfg) => { setAIConfig(cfg); setShowAISettings(false); setShowAIChat(true); }}
+        initialConfig={aiConfig}
+      />
     </section>
   );
 }

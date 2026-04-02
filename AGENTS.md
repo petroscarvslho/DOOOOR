@@ -49,9 +49,56 @@
 - Para mudança visual, evidência por screenshot é desejável, mas não pode bloquear o ciclo quando a captura não for prática nesta sessão.
 - Quando não houver screenshot, dizer isso explicitamente.
 
+## Rotina de fechamento automático (OBRIGATÓRIA ao final de toda tarefa)
+
+Ao terminar QUALQUER tarefa neste projeto (seja código, visual, dados clínicos ou documentação), o agente DEVE executar automaticamente — sem pedir permissão — os passos abaixo:
+
+### Passo 1 — Validação técnica
+```bash
+cd <diretório-do-projeto>
+npx tsc --noEmit
+npm run build
+```
+Se o build falhar por EPERM, usar `--outDir /tmp/dor-build --emptyOutDir`.
+
+### Passo 2 — Verificar integridade dos dados clínicos
+Rodar script rápido (Node.js ou bash) que:
+- Extrai todos os IDs de `src/data/protocolos.ts`
+- Verifica que cada ID em `relacionados[]` dos protocolos existe
+- Verifica que cada ID em `protocolosRelacionados[]` dos bloqueios aponta para protocolo válido
+- Reporta cross-links quebrados (se houver)
+
+### Passo 3 — Autofix seguro (aplicar sem perguntar)
+Se detectar algum destes problemas, corrigir automaticamente:
+- Imports não utilizados → remover
+- Variáveis declaradas mas não usadas → prefixar com `_`
+- Cross-links quebrados com correção óbvia (typo, ID renomeado) → substituir
+- `console.log` acidentais (exceto `console.error('[DOR]')`) → remover
+
+### Passo 4 — Reportar o que NÃO pode corrigir sozinho
+Se encontrar problemas que precisam de decisão humana, listar claramente:
+- Problemas de lógica de negócio
+- Campos faltando no formulário
+- Novos protocolos/bloqueios/doses a criar
+- Mudanças arquiteturais
+
+### Passo 5 — Atualizar documentação
+- Atualizar `CONTINUIDADE.md` com o que foi feito nesta tarefa
+- Atualizar `CHANGELOG.md` com entradas novas
+- Atualizar `NEXT_STEP_LOCK.md` se o próximo passo mudou
+- Atualizar `ROTEIRO.md` se o status de alguma pendência mudou
+
+### O que NÃO corrigir automaticamente
+- Qualquer coisa em `useAppState.ts` sem aprovação
+- Criar protocolos/bloqueios/doses novos
+- Deletar arquivos (EPERM no fs montado)
+- Mudar lógica de negócio
+- Violar o `NEXT_STEP_LOCK.md`
+
 ## Formato da resposta
 - Resumo curto
 - Arquivos afetados
 - Riscos
 - Como validar
 - Próximo passo
+- **Resultado da rotina de fechamento** (build ✅/❌, tsc ✅/❌, cross-links ✅/❌, autofixes aplicados)

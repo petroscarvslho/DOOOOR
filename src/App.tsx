@@ -1,120 +1,116 @@
-import { type SectionKey, shellSections } from './types';
+import { useEffect, useState, useCallback, lazy, Suspense } from 'react';
+import { type SectionKey } from './types';
 import { useAppState } from './hooks/useAppState';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Topbar } from './components/Topbar';
-import { Hero } from './components/Hero';
 import { Sidebar } from './components/Sidebar';
 import { HomeSection } from './components/HomeSection';
 import { AttendanceSection } from './components/AttendanceSection';
-import { PatientsCard } from './components/PatientsCard';
-import { HistoryCard } from './components/HistoryCard';
-import { TemplatesCard } from './components/TemplatesCard';
 import { SupportFrame } from './components/SupportFrame';
-import { ProtocolosSection } from './components/ProtocolosSection';
-import { BloqueiosSection } from './components/BloqueiosSection';
-import { DosesSection } from './components/DosesSection';
-import { ReferenciaSection } from './components/ReferenciaSection';
-import { protocolosData } from './data/protocolos';
-import { bloqueiosData } from './data/bloqueios';
-import { dosesData } from './data/doses';
-import { referenciaData } from './data/referencia';
+import { ShortcutsHelp } from './components/ShortcutsHelp';
+import { SectionLoader } from './components/SectionLoader';
+import { DATA_COUNTS } from './data/counts';
 import { normalizeScaleValue } from './utils/formatters';
+
+// Lazy load heavy section components
+const ProtocolosSection = lazy(() => import('./components/ProtocolosSection'));
+const BloqueiosSection = lazy(() => import('./components/BloqueiosSection'));
+const DosesSection = lazy(() => import('./components/DosesSection'));
+const InstrumentosSection = lazy(() => import('./components/InstrumentosSection'));
+const ReferenciaSection = lazy(() => import('./components/ReferenciaSection'));
+
+// Lazy load support card components
+const PatientsCardLazy = lazy(() => import('./components/PatientsCard'));
+const HistoryCardLazy = lazy(() => import('./components/HistoryCard'));
+const TemplatesCardLazy = lazy(() => import('./components/TemplatesCard'));
+const DocumentsSection = lazy(() => import('./components/DocumentsSection'));
 
 function App() {
   const state = useAppState();
+  const [pendingSearch, setPendingSearch] = useState<{ section: string; term: string } | null>(null);
+  const [showShortcuts, setShowShortcuts] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const sectionMeta: Record<
-    SectionKey,
-    {
-      eyebrow: string;
-      title: string;
-      copy: string;
-      badges: string[];
-      roleLabel: string;
-      roleCopy: string;
-      tone: 'core' | 'support';
+  // Auto-scroll to top when switching sections
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [state.activeSection]);
+
+  // Handle cross-module navigation
+  function handleNavigate(targetSection: string, searchTerm?: string) {
+    if (searchTerm) {
+      setPendingSearch({ section: targetSection, term: searchTerm });
     }
-  > = {
-    inicio: {
-      eyebrow: 'Entrada operacional',
-      title: 'Home',
-      copy: 'Retome rapidamente o caso ativo, abra um novo atendimento e use o app a partir do núcleo clínico.',
-      badges: ['Núcleo clínico', 'Fluxo rápido', `${state.history.length} atendimento(s)`],
-      roleLabel: 'Home entra',
-      roleCopy: 'Abre o caso ativo, aponta o núcleo clínico e mantém o apoio local em segundo plano.',
-      tone: 'core',
-    },
-    atendimento: {
-      eyebrow: 'Caso ativo',
-      title: 'Atendimento',
-      copy: 'Conduza o caso ativo, registre o mínimo clínico e feche o atendimento no mesmo fluxo.',
-      badges: ['Núcleo clínico', 'Registro mínimo', 'Impressão'],
-      roleLabel: 'Atendimento conduz',
-      roleCopy: 'É aqui que o caso acontece: segurança, síntese, plano, procedimento e fechamento.',
-      tone: 'core',
-    },
-    pacientes: {
-      eyebrow: 'Apoio local',
-      title: 'Pacientes',
-      copy: 'Mantenha o cadastro local de apoio enquanto a arquitetura principal continua centrada em Home e Atendimento.',
-      badges: ['Apoio local', 'Legado útil', `${state.patients.length} salvo(s)`],
-      roleLabel: 'Pacientes apoiam',
-      roleCopy: 'Sustenta preenchimento e reaproveitamento rápido de dados, sem virar eixo principal.',
-      tone: 'support',
-    },
-    historico: {
-      eyebrow: 'Apoio local',
-      title: 'Histórico',
-      copy: 'Retome atendimentos salvos sem tirar o foco do núcleo clínico do produto.',
-      badges: ['Apoio local', 'Legado útil', `${state.history.length} salvo(s)`],
-      roleLabel: 'Histórico retoma',
-      roleCopy: 'Traz casos salvos de volta para o núcleo clínico sem competir com a condução do atendimento.',
-      tone: 'support',
-    },
-    protocolos: {
-      eyebrow: 'Decisão clínica',
-      title: 'Protocolos',
-      copy: 'Organize o raciocínio clínico por cenário e padronize a conduta antes de tratar.',
-      badges: ['Núcleo clínico', 'Diretrizes', `${protocolosData.length} protocolos`],
-      roleLabel: 'Protocolos padronizam',
-      roleCopy: 'Ajudam a decidir a conduta antes de executar, sem substituir o julgamento clínico.',
-      tone: 'core',
-    },
-    bloqueios: {
-      eyebrow: 'Execução técnica',
-      title: 'Bloqueios',
-      copy: 'Consulte alvo, técnica, material e dose por região antes de executar.',
-      badges: ['Núcleo clínico', 'Por região', `${bloqueiosData.length} procedimentos`],
-      roleLabel: 'Bloqueios executam',
-      roleCopy: 'Guiam a execução técnica por região, sem substituir a decisão clínica.',
-      tone: 'core',
-    },
-    doses: {
-      eyebrow: 'Apoio numérico',
-      title: 'Doses',
-      copy: 'Confira diluição, concentração, volume e cautelas antes de preparar.',
-      badges: ['Núcleo clínico', 'Farmacologia', `${dosesData.length} medicamentos`],
-      roleLabel: 'Doses conferem',
-      roleCopy: 'Apoio numérico e de segurança para preparar medicações sem erro.',
-      tone: 'core',
-    },
-    referencia: {
-      eyebrow: 'Consulta sob pressão',
-      title: 'Ref. rápida',
-      copy: 'LAST, emergência, checklist de alta e red flags — tudo num lugar só.',
-      badges: ['Núcleo clínico', 'Segurança', `${referenciaData.length} referências`],
-      roleLabel: 'Referência apoia',
-      roleCopy: 'Consulta rápida sob pressão, sem competir com Protocolos.',
-      tone: 'core',
-    },
-    editar: {
-      eyebrow: 'Apoio local',
-      title: 'Textos',
-      copy: 'Ajuste os modelos locais que ainda sustentam o fluxo atual, sem transformar isso em módulo principal.',
-      badges: ['Apoio local', 'Legado útil', 'Modelos locais'],
-      roleLabel: 'Textos sustentam',
-      roleCopy: 'Mantém os modelos locais que ainda apoiam o texto final e a impressão do fluxo atual.',
-      tone: 'support',
-    },
+    state.setActiveSection(targetSection as SectionKey);
+  }
+
+  // Clear pending search
+  function handleClearPendingSearch() {
+    setPendingSearch(null);
+  }
+
+  // Handle instrument score changes
+  function handleInstrumentScoreChange(
+    instrumentId: string,
+    score: number,
+    max: number,
+    label: string
+  ) {
+    const currentScores = state.form.instrumentScores ?? {};
+    state.updateForm('instrumentScores', {
+      ...currentScores,
+      [instrumentId]: { score, max, label },
+    });
+  }
+
+  // Keyboard shortcuts — use functional setState to avoid stale showShortcuts closure
+  const handleKeyDown = useCallback((event: KeyboardEvent) => {
+    const isMod = event.ctrlKey || event.metaKey;
+
+    // Global shortcuts (available everywhere)
+    if (event.key === '?' && !isMod) {
+      event.preventDefault();
+      setShowShortcuts(prev => !prev);
+      return;
+    }
+
+    // Section-specific shortcuts
+    if (state.activeSection !== 'atendimento') {
+      return;
+    }
+
+    if (isMod && event.key === 's') {
+      event.preventDefault();
+      state.handleSaveHistory();
+    } else if (isMod && event.key === 'p') {
+      event.preventDefault();
+      state.handleGlobalPrint();
+    } else if (isMod && event.key === 'z') {
+      event.preventDefault();
+      state.handleUndo();
+    } else if ((isMod && event.shiftKey && event.key === 'Z') || (isMod && event.key === 'y')) {
+      event.preventDefault();
+      state.handleRedo();
+    }
+  }, [state.activeSection, state.handleSaveHistory, state.handleGlobalPrint, state.handleUndo, state.handleRedo]);
+
+  useEffect(() => {
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleKeyDown]);
+
+  const sectionMeta: Record<SectionKey, { title: string; tone: 'core' | 'support' }> = {
+    inicio: { title: 'Home', tone: 'core' },
+    atendimento: { title: 'Atendimento', tone: 'core' },
+    protocolos: { title: 'Protocolos', tone: 'core' },
+    bloqueios: { title: 'Bloqueios', tone: 'core' },
+    doses: { title: 'Doses', tone: 'core' },
+    instrumentos: { title: 'Instrumentos', tone: 'core' },
+    referencia: { title: 'Ref. rápida', tone: 'core' },
+    documentos: { title: 'Documentos', tone: 'core' },
+    pacientes: { title: 'Pacientes', tone: 'support' },
+    historico: { title: 'Histórico', tone: 'support' },
+    editar: { title: 'Textos', tone: 'support' },
   };
 
   const activeSectionMeta = sectionMeta[state.activeSection];
@@ -126,15 +122,11 @@ function App() {
           <HomeSection
             draftInProgress={state.draftInProgress}
             currentPatientName={state.currentPatientName}
-            currentAppointmentDateLabel={state.currentAppointmentDateLabel}
-            homeDraftPillLabel={state.homeDraftPillLabel}
             homeContinueLabel={state.homeContinueLabel}
-            history={state.history}
-            patients={state.patients}
             recentHistory={state.recentHistory}
+            form={state.form}
             onSetActiveSection={(section: SectionKey) => state.setActiveSection(section)}
             onStartNewAttendance={state.handleStartNewAttendance}
-            onLoadHistory={state.handleLoadHistory}
             onOpenRecentAttendance={state.handleOpenRecentAttendance}
           />
         );
@@ -152,65 +144,118 @@ function App() {
             onCopy={state.handleCopy}
             onStartNewAttendance={state.handleStartNewAttendance}
             onSetFinalText={state.setFinalText}
+            onUndo={state.handleUndo}
+            onRedo={state.handleRedo}
+            canUndo={state.canUndo}
+            canRedo={state.canRedo}
+            onNavigate={handleNavigate}
+            historyItems={state.historyItems}
+            onScoreChange={handleInstrumentScoreChange}
           />
         );
       case 'protocolos':
-        return <ProtocolosSection />;
+        return (
+          <ErrorBoundary>
+            <Suspense fallback={<SectionLoader label="Carregando protocolos..." />}>
+              <ProtocolosSection pendingSearch={pendingSearch} onNavigate={handleNavigate} onClearPendingSearch={handleClearPendingSearch} />
+            </Suspense>
+          </ErrorBoundary>
+        );
       case 'bloqueios':
-        return <BloqueiosSection />;
+        return (
+          <ErrorBoundary>
+            <Suspense fallback={<SectionLoader label="Carregando bloqueios..." />}>
+              <BloqueiosSection pendingSearch={pendingSearch} onNavigate={handleNavigate} onClearPendingSearch={handleClearPendingSearch} />
+            </Suspense>
+          </ErrorBoundary>
+        );
       case 'doses':
-        return <DosesSection />;
+        return (
+          <ErrorBoundary>
+            <Suspense fallback={<SectionLoader label="Carregando doses..." />}>
+              <DosesSection pendingSearch={pendingSearch} onNavigate={handleNavigate} onClearPendingSearch={handleClearPendingSearch} />
+            </Suspense>
+          </ErrorBoundary>
+        );
+      case 'instrumentos':
+        return (
+          <ErrorBoundary>
+            <Suspense fallback={<SectionLoader label="Carregando instrumentos..." />}>
+              <InstrumentosSection
+                pendingSearch={pendingSearch}
+                onNavigate={handleNavigate}
+                onClearPendingSearch={handleClearPendingSearch}
+                onScoreChange={handleInstrumentScoreChange}
+              />
+            </Suspense>
+          </ErrorBoundary>
+        );
       case 'referencia':
-        return <ReferenciaSection />;
+        return (
+          <ErrorBoundary>
+            <Suspense fallback={<SectionLoader label="Carregando referências..." />}>
+              <ReferenciaSection pendingSearch={pendingSearch} onNavigate={handleNavigate} onClearPendingSearch={handleClearPendingSearch} />
+            </Suspense>
+          </ErrorBoundary>
+        );
+      case 'documentos':
+        return (
+          <ErrorBoundary>
+            <Suspense fallback={<SectionLoader label="Carregando documentos..." />}>
+              <DocumentsSection form={state.form} />
+            </Suspense>
+          </ErrorBoundary>
+        );
       case 'pacientes':
         return (
-          <SupportFrame
-            title="Cadastro de apoio ao caso"
-            copy="Use o cadastro local para preencher o atendimento com mais rapidez, sem transformar esta área em eixo principal do produto."
-            signal="Apoia o caso ativo"
-            content={
-              <PatientsCard
-                form={state.form}
-                patients={state.patients}
-                patientKey={state.patientKey}
-                patientStamp={state.patientStamp}
-                patientFeedback={state.patientFeedback}
-                patientItems={state.patientItems}
-                onSavePatient={state.handleSavePatient}
-                onLoadPatient={state.handleLoadPatient}
-                onDeletePatient={state.handleDeletePatient}
-              />
-            }
-          />
+          <SupportFrame>
+            <ErrorBoundary>
+              <Suspense fallback={<SectionLoader label="Carregando pacientes..." />}>
+                <PatientsCardLazy
+                  form={state.form}
+                  patientKey={state.patientKey}
+                  patientStamp={state.patientStamp}
+                  patientFeedback={state.patientFeedback}
+                  patientItems={state.patientItems}
+                  onSavePatient={state.handleSavePatient}
+                  onLoadPatient={state.handleLoadPatient}
+                  onDeletePatient={state.handleDeletePatient}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </SupportFrame>
         );
       case 'historico':
         return (
-          <SupportFrame
-            title="Retomada local de atendimentos"
-            copy="Use o histórico salvo para retomar registros e devolver o caso ao núcleo clínico quando precisar continuar a condução."
-            signal="Retoma e devolve"
-            content={
-              <HistoryCard
-                entries={state.historyItems}
-                history={state.history}
-                patientKey={state.patientKey}
-                historyStamp={state.historyStamp}
-                summaryMode={false}
-                onLoadHistory={state.handleLoadHistory}
-                onDeleteHistory={state.handleDeleteHistory}
-                onOpenRecentAttendance={state.handleOpenRecentAttendance}
-              />
-            }
-          />
+          <SupportFrame>
+            <ErrorBoundary>
+              <Suspense fallback={<SectionLoader label="Carregando histórico..." />}>
+                <HistoryCardLazy
+                  entries={state.historyItems}
+                  history={state.history}
+                  patientKey={state.patientKey}
+                  historyStamp={state.historyStamp}
+                  summaryMode={false}
+                  onLoadHistory={state.handleLoadHistory}
+                  onDeleteHistory={state.handleDeleteHistory}
+                  onOpenRecentAttendance={state.handleOpenRecentAttendance}
+                  onExportAttendance={state.handleExportAttendance}
+                  onExportAttendanceJSON={state.handleExportAttendanceJSON}
+                  onExportHistoryCSV={state.handleExportHistoryCSV}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          </SupportFrame>
         );
       case 'editar':
         return (
-          <SupportFrame
-            title="Textos locais de sustentação"
-            copy="Os modelos locais ajudam a fechar o texto final e a impressão, mas continuam sendo apoio e não condução do atendimento."
-            signal="Sustenta a saída"
-            content={<TemplatesCard templates={state.templates} onUpdateTemplate={state.updateTemplate} />}
-          />
+          <SupportFrame>
+            <ErrorBoundary>
+              <Suspense fallback={<SectionLoader label="Carregando textos..." />}>
+                <TemplatesCardLazy templates={state.templates} onUpdateTemplate={state.updateTemplate} />
+              </Suspense>
+            </ErrorBoundary>
+          </SupportFrame>
         );
       default:
         return null;
@@ -218,34 +263,52 @@ function App() {
   }
 
   return (
-    <div className="app-shell">
-      <Topbar
-        activeSectionTitle={activeSectionMeta.title}
-        backupStamp={state.backupStamp}
-        globalTopFeedback={state.globalTopFeedback}
-        importInputRef={state.importInputRef}
-        onSetActiveSection={state.setActiveSection}
-        onExportState={state.handleExportState}
-        onImportClick={state.handleImportClick}
-        onResetTemplates={state.handleResetTemplates}
-        onGlobalPrint={state.handleGlobalPrint}
-        onImportState={state.handleImportState}
-      />
+    <ErrorBoundary>
+      <a href="#main-content" className="skip-to-content">Pular para conteúdo principal</a>
+      <div className="app-shell">
+        <Topbar
+          activeSectionTitle={activeSectionMeta.title}
+          backupStamp={state.backupStamp}
+          globalTopFeedback={state.globalTopFeedback}
+          importInputRef={state.importInputRef}
+          patientName={state.form.patientName}
+          lastSavedAt={state.lastSavedAt}
+          onSetActiveSection={state.setActiveSection}
+          onExportState={state.handleExportState}
+          onImportClick={state.handleImportClick}
+          onResetTemplates={state.handleResetTemplates}
+          onResetApp={state.handleResetApp}
+          onGlobalPrint={state.handleGlobalPrint}
+          onImportState={state.handleImportState}
+          onShowShortcuts={() => setShowShortcuts(true)}
+          onMenuToggle={() => setSidebarOpen(!sidebarOpen)}
+        />
 
-      <main className="page shell-page">
-        <section className={`shell-layout shell-layout-${activeSectionMeta.tone}`}>
-          <Sidebar
-            tone={activeSectionMeta.tone}
-            activeSection={state.activeSection}
-            onSetActiveSection={state.setActiveSection}
-          />
+        <main id="main-content" role="main" className="page shell-page">
+          <section className={`shell-layout shell-layout-${activeSectionMeta.tone}`}>
+            <Sidebar
+              tone={activeSectionMeta.tone}
+              activeSection={state.activeSection}
+              historyCount={state.history.length}
+              patientsCount={state.patients.length}
+              instrumentosCount={DATA_COUNTS.instrumentos}
+              onSetActiveSection={(section) => {
+                state.setActiveSection(section);
+                setSidebarOpen(false);
+              }}
+              isOpen={sidebarOpen}
+              onClose={() => setSidebarOpen(false)}
+            />
 
-          <div className={`shell-content shell-content-${activeSectionMeta.tone}`}>
-            {renderSectionContent()}
-          </div>
-        </section>
-      </main>
-    </div>
+            <div className={`shell-content shell-content-${activeSectionMeta.tone}`}>
+              {renderSectionContent()}
+            </div>
+          </section>
+        </main>
+
+        <ShortcutsHelp isOpen={showShortcuts} onClose={() => setShowShortcuts(false)} />
+      </div>
+    </ErrorBoundary>
   );
 }
 
