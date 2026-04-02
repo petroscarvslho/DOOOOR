@@ -1,12 +1,15 @@
 /**
  * documentTemplates.ts — Modelos de documentos clínicos (CFM 2.381/2024)
- * 
- * 8 templates pré-configurados para:
+ *
+ * 11 templates pré-configurados para:
  * - Atestados (afastamento, comparecimento)
  * - Relatórios (circunstanciado, INSS, limitação funcional, procedimento)
  * - Encaminhamentos (especialistas)
  * - Resumos (atendimento)
- * 
+ * - TCLEs (consentimento para procedimentos)
+ * - Prescrições (receituário)
+ * - Solicitações (exames)
+ *
  * Cada template define campos utilizados, checklist ético, e modelo com placeholders.
  * Lazy-loaded — não afeta bundle inicial.
  */
@@ -19,7 +22,7 @@ export interface DocumentTemplate {
   /** Descrição breve do propósito */
   descricao: string;
   /** Categoria para agrupamento */
-  categoria: 'atestado' | 'relatorio' | 'encaminhamento' | 'resumo' | 'prescricao' | 'solicitacao';
+  categoria: 'atestado' | 'relatorio' | 'encaminhamento' | 'resumo' | 'prescricao' | 'solicitacao' | 'consentimento';
   /** Quem recebe o documento */
   destinatario: string;
   /** Estimativa de tempo de preenchimento */
@@ -758,6 +761,257 @@ CRM: {{professionalCRM}}
 
 {{localData}}`,
   },
+
+  // ============================================
+  // 11. TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO (TCLE)
+  // ============================================
+  {
+    id: 'tcle-procedimento',
+    titulo: 'TCLE — Consentimento para Procedimento',
+    descricao: 'Termo de consentimento livre e esclarecido para procedimentos intervencionistas, pré-preenchido com dados do atendimento',
+    categoria: 'consentimento',
+    destinatario: 'Paciente / Arquivo clínico',
+    tempoEstimado: '5 min',
+    risco: 'alto',
+    camposUtilizados: [
+      'patientName',
+      'patientBirthDate',
+      'appointmentDate',
+      'professionalName',
+      'professionalCRM',
+      'professionalSpecialty',
+      'procedureTarget',
+      'procedureTechnique',
+      'procedureSolutionDilution',
+      'procedureVolume',
+      'mainHypothesis',
+      'diagnosis',
+      'localData',
+    ],
+    camposObrigatorios: ['patientName', 'professionalName', 'professionalCRM', 'procedureTarget'],
+    checklistEtico: [
+      'Informar diagnóstico e motivo do procedimento ao paciente em linguagem acessível',
+      'Explicar a técnica proposta de forma compreensível (não usar jargão)',
+      'Descrever riscos e complicações possíveis com honestidade',
+      'Apresentar alternativas terapêuticas disponíveis',
+      'Garantir que o paciente pode fazer perguntas e tem tempo para reflexão',
+      'Verificar que o paciente está em condições cognitivas de consentir',
+      'Colher assinatura do paciente ou responsável legal no próprio TCLE',
+      'Registrar em prontuário e manter cópia para o arquivo clínico',
+      'Oferecer cópia do TCLE assinado para o paciente levar',
+    ],
+    modelo: `TERMO DE CONSENTIMENTO LIVRE E ESCLARECIDO (TCLE)
+PROCEDIMENTO INTERVENCIONISTA EM CLÍNICA DE DOR
+
+Data do TCLE: {{appointmentDate}}
+Local: {{localData}}
+
+═══════════════════════════════════════════════════════════════════
+
+IDENTIFICAÇÃO DO PACIENTE
+
+Nome completo: {{patientName}}
+Data de nascimento: {{patientBirthDate}}
+
+IDENTIFICAÇÃO DO PROFISSIONAL RESPONSÁVEL
+
+Médico/Especialista: {{professionalName}}
+CRM/UF: {{professionalCRM}}
+Especialidade: {{professionalSpecialty}}
+
+═══════════════════════════════════════════════════════════════════
+
+PROCEDIMENTO PROPOSTO
+
+1. QUE PROCEDIMENTO SERÁ REALIZADO?
+
+Procedimento: {{procedureTarget}}
+Técnica: {{procedureTechnique}}
+Medicação/Solução: {{procedureSolutionDilution}}
+Volume a ser administrado: {{procedureVolume}}
+
+2. POR QUÊ ESTE PROCEDIMENTO?
+
+Seu diagnóstico: {{mainHypothesis}}
+{{#diagnosis}}
+Código diagnóstico: {{diagnosis}}
+{{/diagnosis}}
+
+Você foi avaliado(a) e sua condição clínica indicou este procedimento como tratamento apropriado. Você já foi avaliado(a) por médico responsável e foram tentadas outras formas de tratamento antes dessa indicação.
+
+═══════════════════════════════════════════════════════════════════
+
+INFORMAÇÕES IMPORTANTES SOBRE O PROCEDIMENTO
+
+3. COMO O PROCEDIMENTO SERÁ FEITO?
+
+Este é um procedimento minimamente invasivo que será realizado com:
+— Limpeza e desinfecção local (antissepsia)
+— Anestésico local para evitar dor
+— Quando indicado, sedação leve para seu conforto
+— Orientação por ultrassonografia e/ou fluoroscopia (aparelhos de imagem)
+— Administração de medicação na região-alvo para alívio da dor
+
+Você estará acordado(a) durante o procedimento (exceto se sedação for utilizada) e poderá comunicar qualquer incômodo ao médico.
+
+4. O QUE EU ESPERO DE BOAS CONSEQUÊNCIAS?
+
+Os benefícios esperados incluem:
+— Alívio parcial ou completo da dor
+— Melhora na mobilidade e qualidade de vida
+— Possibilidade de retomar atividades normais
+— Redução ou eliminação do uso de medicações
+— Diagnóstico mais preciso da origem da dor
+
+Nem todos os pacientes têm a mesma resposta. Alguns têm alívio completo, outros parcial, e alguns podem não ter resposta.
+
+5. QUAIS SÃO OS RISCOS E COMPLICAÇÕES?
+
+Como todo procedimento invasivo, existem riscos. Os principais incluem:
+
+RISCOS LEVES (mais comuns):
+— Dor ou incômodo no local da punção (durante e após)
+— Equimose ou roxo no local (hematoma)
+— Desconforto ou dormência transitória
+— Tontura ou náusea leve após o procedimento
+
+RISCOS MODERADOS (menos comuns):
+— Infecção no local (muito rara quando realizado com técnica estéril)
+— Reação alérgica aos medicamentos
+— Sangramento ligeiro no local
+— Aumento temporário da dor após o procedimento
+— Cefaleia (dor de cabeça) pós-procedimento
+
+RISCOS GRAVES (raros):
+— Injeção intravascular acidental (medicação entrando em vaso sanguíneo)
+— Toxicidade por anestésico local (LAST — reação grave)
+— Lesão de nervo próximo (transitória ou permanente)
+— Lesão de órgão adjacente (pulmão, órgãos abdominais)
+— Hemorragia importante
+
+O médico tomará TODAS as precauções para evitar essas complicações, incluindo verificação de localização precisa, uso correto de técnica estéril e monitoramento contínuo.
+
+6. O QUE ACONTECE SE EU NÃO FAZER O PROCEDIMENTO?
+
+Você pode optar por:
+— Continuar com medicações orais (comprimidos)
+— Fazer reabilitação e fisioterapia
+— Apenas acompanhamento clínico sem procedimento
+— Aguardar e tentar outras opções mais tarde
+— Procurar segunda opinião com outro especialista
+
+Sem o procedimento, sua dor pode continuar afetando sua vida, mas essa é uma escolha sua.
+
+═══════════════════════════════════════════════════════════════════
+
+ORIENTAÇÕES PRÉ-PROCEDIMENTO
+
+7. ANTES DO PROCEDIMENTO
+
+— Informar o médico sobre todos os medicamentos que você toma (especialmente sangue-fino)
+— Avisar se você está grávida ou amamentando
+— Informar alergias a medicamentos ou alimentos
+— Não comer nem beber após meia-noite da véspera (jejum pode ser necessário)
+— Levar documentos de identidade
+— Vir acompanhado(a) pois pode não poder dirigir no mesmo dia
+— Usar roupa confortável
+
+8. DURANTE E APÓS O PROCEDIMENTO
+
+— O procedimento dura aproximadamente 15–30 minutos
+— Você sentirá pressão e possivelmente ardência breve na injeção
+— Repouso de 20–30 minutos pós-procedimento
+— Observação com monitoramento de sinais vitais
+— Você receberá orientações específicas para seu caso
+
+9. CUIDADOS PÓS-PROCEDIMENTO (PRIMEIRAS 24–48 HORAS)
+
+VOCÊ DEVE:
+— Repousar (atividade leve apenas)
+— Aplicar gelo no local (15 min de cada 3 horas, nos primeiros 2 dias)
+— Manter o local limpo e seco
+— Tomar medicações conforme orientado
+— Beber bastante líquido
+— Retornar ao consultório conforme agendado
+
+VOCÊ NÃO DEVE:
+— Dirigir no dia do procedimento
+— Fazer exercício pesado ou esporte (por 48 horas)
+— Submergir o local em água (banho de imersão)
+— Aplicar calor no local (primeiras 48 horas)
+
+PROCURE AJUDA URGENTE SE:
+— Febre acima de 38°C
+— Aumento de dor que não melhora com medicação
+— Inflamação, vermelhidão ou pus no local
+— Formigamento ou fraqueza progressiva
+— Dificuldade para urinar ou evacuar
+— Dormência em áreas não esperadas
+— Dificuldade para respirar ou dor no peito
+
+═══════════════════════════════════════════════════════════════════
+
+CONSENTIMENTO DO PACIENTE
+
+10. EU DECLARO QUE:
+
+□ Li ou me foi lido este termo de consentimento
+□ Compreendi as informações e estou satisfeito(a) com as explicações
+□ Tive oportunidade de fazer perguntas e elas foram respondidas
+□ Entendo que posso recusar este procedimento a qualquer momento
+□ Autorizo o procedimento descrito acima
+□ Entendo os riscos e benefícios
+□ Recebi cópia deste termo assinado
+
+Eu, {{patientName}}, CONSINTO DE LIVRE E ESPONTÂNEA VONTADE com a realização do procedimento {{procedureTarget}} realizado por {{professionalName}}, CRM {{professionalCRM}}.
+
+═══════════════════════════════════════════════════════════════════
+
+ASSINATURAS
+
+Paciente: ____________________________________  Data: ___/___/______
+
+Nome (por extenso, se diferente da assinatura):
+_________________________________________________________________
+
+Se o paciente é incapaz de consentir, assinado por responsável legal:
+
+Responsável legal: ___________________________  Data: ___/___/______
+
+Parentesco/relação: _________________________________
+
+RG/CPF do responsável: _________________________________
+
+
+Médico responsável (assinatura e carimbo):
+
+Dr(a). {{professionalName}}
+CRM: {{professionalCRM}}
+Especialidade: {{professionalSpecialty}}
+
+Assinatura: ________________________  Data: ___/___/______
+
+Carimbo (com CRM, nome e UF):
+
+
+Testemunha (quando aplicável, ex: paciente analfabeto):
+
+Nome: _________________________________
+
+Assinatura: _____________________________  Data: ___/___/______
+
+═══════════════════════════════════════════════════════════════════
+
+INFORMAÇÕES ADICIONAIS
+
+— Este documento é OBRIGATÓRIO para fins legais e deve permanecer em seu prontuário
+— Você receberá uma cópia assinada para levar para casa
+— Você pode revogar este consentimento a qualquer momento, antes do procedimento
+— Qualquer dúvida, entre em contato: {{professionalContact}}
+
+Resolução Normativa CFM nº 2.381/2024
+Termo elaborado conforme diretrizes de consentimento informado da medicina brasileira.`,
+  },
 ];
 
 /**
@@ -787,6 +1041,7 @@ export const documentCategoryLabels = {
   resumo: 'Resumos',
   prescricao: 'Prescrições',
   solicitacao: 'Solicitações',
+  consentimento: 'Consentimento',
 } as const;
 
 /**

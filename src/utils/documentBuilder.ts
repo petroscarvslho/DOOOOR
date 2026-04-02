@@ -78,7 +78,60 @@ export const defaultExtraFields: DocumentExtraFields = {
   localData: '',
 };
 
+/** Saved document history entry */
+export interface SavedDocument {
+  id: string;
+  templateId: string;
+  templateTitle: string;
+  patientName: string;
+  generatedAt: string;
+  textPreview: string;
+}
+
+const DOCUMENT_HISTORY_KEY = 'dor_document_history';
+const MAX_DOCUMENT_HISTORY = 50;
+
 const PROFESSIONAL_STORAGE_KEY = 'dor_professional_info';
+
+/** Load saved document history from localStorage */
+export function loadDocumentHistory(): SavedDocument[] {
+  try {
+    const saved = localStorage.getItem(DOCUMENT_HISTORY_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    console.error('[DOR] Failed to load document history');
+  }
+  return [];
+}
+
+/** Save document to history */
+export function saveDocumentToHistory(doc: Omit<SavedDocument, 'id'>): void {
+  try {
+    const history = loadDocumentHistory();
+    const newDoc: SavedDocument = {
+      ...doc,
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    };
+    const updated = [newDoc, ...history].slice(0, MAX_DOCUMENT_HISTORY);
+    localStorage.setItem(DOCUMENT_HISTORY_KEY, JSON.stringify(updated));
+  } catch {
+    console.error('[DOR] Failed to save document to history');
+  }
+}
+
+/** Delete document from history */
+export function deleteDocumentFromHistory(id: string): void {
+  try {
+    const history = loadDocumentHistory();
+    const updated = history.filter(d => d.id !== id);
+    localStorage.setItem(DOCUMENT_HISTORY_KEY, JSON.stringify(updated));
+  } catch {
+    console.error('[DOR] Failed to delete document from history');
+  }
+}
 
 /** Load saved professional info from localStorage */
 export function loadProfessionalInfo(): Partial<DocumentExtraFields> {

@@ -6,13 +6,17 @@ import {
   specialistTypes,
   riskLevelLabels,
 } from '../data/documentTemplates';
-import type { DocumentExtraFields } from '../utils/documentBuilder';
+import type { DocumentExtraFields, SavedDocument } from '../utils/documentBuilder';
 import {
   defaultExtraFields,
   buildDocumentText,
   loadProfessionalInfo,
   saveProfessionalInfo,
+  loadDocumentHistory,
+  saveDocumentToHistory,
+  deleteDocumentFromHistory,
 } from '../utils/documentBuilder';
+import { CID10Autocomplete } from './CID10Autocomplete';
 
 interface Props {
   form: AttendanceForm;
@@ -47,7 +51,10 @@ interface LocalState extends DocumentExtraFields {
   professionalRQE: string;
   professionalContact: string;
   professionalAddress: string;
+  professionalSpecialty: string;
   localData: string;
+  requestedExams: string;
+  examJustification: string;
 }
 
 function DocumentsSectionComponent({ form }: Props) {
@@ -63,6 +70,8 @@ function DocumentsSectionComponent({ form }: Props) {
   const [generatedText, setGeneratedText] = useState('');
   const [copyFeedback, setCopyFeedback] = useState('');
   const [showChecklist, setShowChecklist] = useState(true);
+  const [documentHistory, setDocumentHistory] = useState<SavedDocument[]>(() => loadDocumentHistory());
+  const [showHistory, setShowHistory] = useState(false);
 
   // Derived counts
   const countFilledFields = useMemo(() => {
@@ -179,6 +188,16 @@ function DocumentsSectionComponent({ form }: Props) {
     setGeneratedText(text);
     setStep('preview');
     setShowChecklist(true);
+
+    // Save to document history
+    saveDocumentToHistory({
+      templateId: selectedTemplate.id,
+      templateTitle: selectedTemplate.titulo,
+      patientName: form.patientName || 'Paciente não identificado',
+      generatedAt: new Date().toISOString(),
+      textPreview: text.slice(0, 150),
+    });
+    setDocumentHistory(loadDocumentHistory());
   }, [selectedTemplate, form, extras, validateRequiredFields]);
 
   // Copy to clipboard
@@ -194,31 +213,127 @@ function DocumentsSectionComponent({ form }: Props) {
     }
   }, [generatedText]);
 
-  // Print
+  // Print to PDF
   const handlePrint = useCallback(() => {
-    const printWindow = window.open('', '', 'width=800,height=600');
-    if (printWindow) {
-      printWindow.document.write(`
-        <html>
-          <head>
-            <title>Documento - Clínica da Dor</title>
-            <style>
-              body { font-family: Arial, sans-serif; padding: 20px; line-height: 1.6; }
-              pre { white-space: pre-wrap; word-wrap: break-word; }
-            </style>
-          </head>
-          <body>
-            <pre>${generatedText}</pre>
-          </body>
-        </html>
-      `);
-      printWindow.document.close();
-      setTimeout(() => {
-        printWindow.print();
-        printWindow.close();
-      }, 250);
+    const printWindow = window.open('', '_blank');
+    if (!printWindow) {
+      console.error('[DOR] Falha ao abrir janela de impressão');
+      return;
     }
-  }, [generatedText]);
+
+    const title = selectedTemplate?.titulo || 'Documento Médico';
+    const professionalLine = [
+      form.professionalName,
+      extras.professionalCRM ? `CRM ${extras.professionalCRM}` : '',
+      extras.professionalSpecialty || '',
+    ].filter(Boolean).join(' — ');
+
+    const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${title}</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 25mm 20mm 25mm 20mm;
+    }
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+    }
+    body {
+      font-family: 'Times New Roman', Times, serif;
+      font-size: 12pt;
+      line-height: 1.6;
+      color: #000;
+      background: #fff;
+    }
+    .doc-header {
+      text-align: center;
+      margin-bottom: 2rem;
+      padding-bottom: 1rem;
+      border-bottom: 2px solid #000;
+    }
+    .doc-header h1 {
+      font-size: 14pt;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 0.5rem;
+    }
+    .doc-header .professional {
+      font-size: 10pt;
+      color: #333;
+    }
+    .doc-body {
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-size: 12pt;
+      line-height: 1.8;
+      margin-bottom: 2rem;
+    }
+    .doc-footer {
+      margin-top: 3rem;
+      text-align: center;
+      font-size: 10pt;
+      color: #333;
+      page-break-inside: avoid;
+    }
+    .doc-footer .signature-line {
+      width: 60%;
+      margin: 2rem auto 0.5rem;
+      border-top: 1px solid #000;
+    }
+    .doc-footer-name {
+      margin-top: 0.5rem;
+      font-weight: normal;
+    }
+    @media print {
+      body {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        background: white;
+      }
+    }
+    @media screen {
+      body {
+        max-width: 210mm;
+        margin: 1rem auto;
+        padding: 25mm 20mm;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="doc-header">
+    <h1>${title}</h1>
+    ${professionalLine ? `<div class="professional">${professionalLine}</div>` : ''}
+  </div>
+  <div class="doc-body">${generatedText.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</div>
+  <div class="doc-footer">
+    <div class="signature-line"></div>
+    <div class="doc-footer-name">${form.professionalName || '___________________________'}</div>
+    ${extras.professionalCRM ? `<div>CRM ${extras.professionalCRM}</div>` : ''}
+  </div>
+</body>
+</html>`;
+
+    printWindow.document.write(html);
+    printWindow.document.close();
+
+    setTimeout(() => {
+      printWindow.print();
+    }, 250);
+  }, [generatedText, selectedTemplate, form.professionalName, extras.professionalCRM, extras.professionalSpecialty]);
+
 
   // Back to edit
   const handleBackToEdit = useCallback(() => {
@@ -241,7 +356,7 @@ function DocumentsSectionComponent({ form }: Props) {
           <div className="module-header">
             <h2>Gerador de Documentos Clínicos</h2>
             <p className="module-header-subtitle">
-              8 templates para atestados, relatórios, encaminhamentos e resumos
+              11 templates para atestados, relatórios, encaminhamentos, resumos, TCLEs e prescrições
             </p>
           </div>
 
@@ -273,6 +388,51 @@ function DocumentsSectionComponent({ form }: Props) {
             ))}
           </div>
 
+          {/* Document History */}
+          <div className="documents-history-section">
+            <button
+              type="button"
+              className="documents-history-toggle"
+              onClick={() => setShowHistory(!showHistory)}
+            >
+              <span>📋 Documentos gerados ({documentHistory.length})</span>
+              <span className={`stage-collapse-indicator ${showHistory ? '' : 'collapsed'}`}>▼</span>
+            </button>
+            {showHistory && documentHistory.length === 0 && (
+              <div className="documents-history-empty">
+                Nenhum documento gerado ainda. Os documentos aparecerão aqui após a geração.
+              </div>
+            )}
+            {showHistory && documentHistory.length > 0 && (
+              <div className="documents-history-list">
+                {documentHistory.map(doc => (
+                  <div key={doc.id} className="documents-history-item">
+                    <div className="documents-history-item-header">
+                      <strong>{doc.templateTitle}</strong>
+                      <span className="documents-history-date">
+                        {new Date(doc.generatedAt).toLocaleDateString('pt-BR')} {new Date(doc.generatedAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                    <div className="documents-history-patient">{doc.patientName}</div>
+                    <div className="documents-history-preview">{doc.textPreview}...</div>
+                    <button
+                      type="button"
+                      className="btn-ghost btn-sm documents-history-delete"
+                      onClick={() => {
+                        if (window.confirm('Remover este documento do histórico?')) {
+                          deleteDocumentFromHistory(doc.id);
+                          setDocumentHistory(loadDocumentHistory());
+                        }
+                      }}
+                    >
+                      Remover
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           <div className="module-footer-disclaimer">
             Todos os documentos seguem a Resolução CFM nº 2.381/2024 sobre Telemedicina e diretrizes de responsabilidade
             médico-legal.
@@ -294,6 +454,7 @@ function DocumentsSectionComponent({ form }: Props) {
     const includeEncaminhamentoFields = fields === 'encaminhamento';
     const includeReceituarioFields = fields === 'receituario';
     const includeSolicitacaoExamesFields = fields === 'solicitacao-exames';
+    const includeTcleFields = fields === 'tcle-procedimento';
 
     return (
       <div className="documents-section">
@@ -527,16 +688,12 @@ function DocumentsSectionComponent({ form }: Props) {
 
                 {extras.cidAutorizado && (
                   <div className="document-field-row">
-                    <label className="document-label">
-                      CID (com anuência)
-                      <input
-                        type="text"
-                        value={extras.diagnosisCID}
-                        onChange={(e) => handleExtraChange('diagnosisCID', e.target.value)}
-                        placeholder="Ex: M54.5"
-                        className="document-input"
-                      />
-                    </label>
+                    <CID10Autocomplete
+                      value={extras.diagnosisCID}
+                      onChange={(val) => handleExtraChange('diagnosisCID', val)}
+                      label="CID (com anuência)"
+                      placeholder="Digite código ou diagnóstico..."
+                    />
                   </div>
                 )}
 
@@ -642,16 +799,12 @@ function DocumentsSectionComponent({ form }: Props) {
 
                 {extras.cidAutorizado && (
                   <div className="document-field-row">
-                    <label className="document-label">
-                      CID
-                      <input
-                        type="text"
-                        value={extras.diagnosisCID}
-                        onChange={(e) => handleExtraChange('diagnosisCID', e.target.value)}
-                        placeholder="Ex: M54.5"
-                        className="document-input"
-                      />
-                    </label>
+                    <CID10Autocomplete
+                      value={extras.diagnosisCID}
+                      onChange={(val) => handleExtraChange('diagnosisCID', val)}
+                      label="CID"
+                      placeholder="Digite código ou diagnóstico..."
+                    />
                   </div>
                 )}
               </div>
@@ -783,6 +936,55 @@ function DocumentsSectionComponent({ form }: Props) {
               </div>
             )}
 
+            {includeTcleFields && (
+              <div className="document-field-group">
+                <div className="document-field-group-title">Dados do TCLE</div>
+
+                <div className="document-field-row">
+                  <label className="document-label">
+                    Especialidade do profissional
+                    <input
+                      type="text"
+                      value={extras.professionalSpecialty}
+                      onChange={(e) => handleExtraChange('professionalSpecialty', e.target.value)}
+                      placeholder="Ex: Anestesiologia, Clínica da Dor"
+                      className="document-input"
+                    />
+                  </label>
+                </div>
+
+                <div className="document-field-row">
+                  <label className="document-label document-checkbox-label">
+                    <input
+                      type="checkbox"
+                      checked={extras.cidAutorizado}
+                      onChange={(e) => handleExtraChange('cidAutorizado', e.target.checked)}
+                      className="document-checkbox"
+                    />
+                    Paciente autorizou inclusão de diagnóstico/CID
+                  </label>
+                  <span className="document-warning-small">
+                    ⚠ Exige anuência expressa do paciente registrada em prontuário
+                  </span>
+                </div>
+
+                {extras.cidAutorizado && (
+                  <div className="document-field-row">
+                    <label className="document-label">
+                      CID (com anuência)
+                      <input
+                        type="text"
+                        value={extras.diagnosisCID}
+                        onChange={(e) => handleExtraChange('diagnosisCID', e.target.value)}
+                        placeholder="Ex: M54.5"
+                        className="document-input"
+                      />
+                    </label>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Local/Data field */}
             <div className="document-field-group">
               <div className="document-field-group-title">Local e Data</div>
@@ -898,7 +1100,7 @@ function DocumentsSectionComponent({ form }: Props) {
               className="document-print-btn"
               onClick={handlePrint}
             >
-              Imprimir
+              Salvar como PDF
             </button>
             <button
               type="button"
@@ -915,6 +1117,10 @@ function DocumentsSectionComponent({ form }: Props) {
               Novo Documento
             </button>
           </div>
+
+          <p className="documents-pdf-hint">
+            Clique em "Salvar como PDF" e selecione "Salvar como PDF" na caixa de impressão para gerar o arquivo
+          </p>
         </div>
       </div>
     );
